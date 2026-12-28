@@ -1,0 +1,58 @@
+import { createBrowserRouter } from 'react-router'
+import { StatusPage } from '@/components/organisms/StatusPage'
+import { AuthLayout } from '@/components/templates/AuthLayout'
+import { DashboardLayout } from '@/components/templates/DashboardLayout'
+import { PublicLayout } from '@/components/templates/PublicLayout'
+import { LoginPage } from '@/modules/auth/pages/LoginPage'
+import { RecoverPage } from '@/modules/auth/pages/RecoverPage'
+import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
+import { CatalogPage } from '@/modules/catalog/pages/CatalogPage'
+import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
+import { LandingPage } from '@/modules/landing/pages/LandingPage'
+import { RolesPage } from '@/modules/roles/pages/RolesPage'
+import { usersRoutes } from '@/modules/users/routes'
+import { RequireAuth, RequirePermission } from './guards'
+
+const notFound = <StatusPage code="404" title="Página no encontrada" message="La dirección que buscas no existe." />
+
+export const router = createBrowserRouter([
+  {
+    errorElement: <StatusPage code="Error" title="Algo salió mal" message="Recarga la página o vuelve al inicio." />,
+    children: [
+      {
+        element: <PublicLayout />,
+        children: [
+          { path: '/', element: <LandingPage /> },
+          { path: '*', element: notFound },
+        ],
+      },
+      {
+        element: <AuthLayout />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/registro', element: <RegisterPage /> },
+          { path: '/recuperar', element: <RecoverPage /> },
+        ],
+      },
+      {
+        path: '/app',
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <DashboardLayout />,
+            children: [
+              { index: true, element: <DashboardPage /> },
+              { element: <RequirePermission permission="catalog.view" />, children: [{ path: 'ui', element: <CatalogPage /> }] },
+              { element: <RequirePermission permission="roles.view" />, children: [{ path: 'roles', element: <RolesPage /> }] },
+              usersRoutes,
+              {
+                path: '*',
+                element: <StatusPage code="404" title="Página no encontrada" message="Esa sección del panel no existe." backTo="/app" backLabel="Volver al panel" />,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+])
