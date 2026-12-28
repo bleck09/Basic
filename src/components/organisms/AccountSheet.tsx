@@ -1,3 +1,4 @@
+import { InstallButton } from '@/components/molecules/InstallButton'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/atoms/Avatar'
@@ -55,6 +56,8 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
           <p className="truncate text-xs opacity-90">{user.email}</p>
         </div>
       </div>
+
+      <InstallButton className="mt-4" />
 
       <Section title="Preferencias">
         <div className={row}>

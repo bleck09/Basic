@@ -1,5 +1,6 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { Icon } from '@/components/atoms/Icon'
+import { InstallButton } from '@/components/molecules/InstallButton'
 import { appConfig } from '@/config/app'
 import { cn } from '@/lib/cn'
 import { useAuth } from '@/modules/auth/useAuth'
@@ -61,6 +62,7 @@ export function AuthLayout() {
           <Welcome {...panel} className={cn('h-full transition-all duration-500', registering ? 'rounded-r-[5rem]' : 'rounded-l-[5rem]')} />
         </div>
       </div>
+      <InstallButton className="relative mt-4 w-full max-w-sm" />
     </main>
   )
 }

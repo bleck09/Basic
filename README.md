@@ -38,6 +38,10 @@ Se definen en `src/config/permissions.ts`. Si cambias quién puede hacer qué, a
 | Menú | `src/config/menu.ts` |
 | Logos | `src/assets/logos/` (y `public/favicon.svg`) |
 
+## App instalable (PWA)
+
+En cada proyecto nuevo cambia el nombre y el color en `public/manifest.webmanifest` e `index.html`, y los iconos de `public/icons/`. Solo se instala desde la versión publicada (HTTPS).
+
 ## Estructura
 
 - `src/components/` interfaz (atoms, molecules, organisms, templates).
