@@ -42,6 +42,10 @@ Se definen en `src/config/permissions.ts`. Si cambias quién puede hacer qué, a
 
 En cada proyecto nuevo cambia el nombre y el color en `public/manifest.webmanifest` e `index.html`, y los iconos de `public/icons/`. Solo se instala desde la versión publicada (HTTPS).
 
+## Publicar en GitHub Pages
+
+`npm run build:pages` deja el sitio en `docs/`; súbelo con git y activa Settings → Pages → `main` + `/docs`. En otro repositorio cambia `/Basic/` en `vite.config.ts`.
+
 ## Estructura
 
 - `src/components/` interfaz (atoms, molecules, organisms, templates).

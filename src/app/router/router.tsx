@@ -63,4 +63,7 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+], {
+  // Subcarpeta del sitio publicado (en desarrollo es "/").
+  basename: import.meta.env.BASE_URL.replace(/(.)\/$/, '$1'),
+})

@@ -1,5 +1,6 @@
 // TODO lo que muestra la página de inicio está aquí. Es un ejemplo inventado de
 // carnicería: para otro negocio cambia textos, fotos, colores, mapa y redes.
+import { asset } from '@/lib/asset'
 import type { IconName } from '@/components/atoms/Icon'
 import type { SocialName } from '@/components/atoms/SocialIcon'
 
@@ -39,12 +40,12 @@ export const about = {
 
 /** picture: foto en la carpeta public (ver public/landing/CREDITOS.md). */
 export const products = [
-  { name: 'Res', detail: 'Lomo, cadera, costilla y molida.', picture: '/landing/res.webp', unit: 'kg' },
-  { name: 'Cerdo', detail: 'Chuleta, costillar y pierna.', picture: '/landing/cerdo.webp', unit: 'kg' },
-  { name: 'Pollo', detail: 'Entero o en presas.', picture: '/landing/pollo.webp', unit: 'kg' },
-  { name: 'Cordero', detail: 'Pierna y costillas.', picture: '/landing/cordero.webp', unit: 'kg' },
-  { name: 'Embutidos', detail: 'Chorizo y salchicha.', picture: '/landing/embutidos.webp', unit: 'kg' },
-  { name: 'Parrilla', detail: 'Combos para el fin de semana.', picture: '/landing/parrilla.webp', unit: 'combo' },
+  { name: 'Res', detail: 'Lomo, cadera, costilla y molida.', picture: asset('landing/res.webp'), unit: 'kg' },
+  { name: 'Cerdo', detail: 'Chuleta, costillar y pierna.', picture: asset('landing/cerdo.webp'), unit: 'kg' },
+  { name: 'Pollo', detail: 'Entero o en presas.', picture: asset('landing/pollo.webp'), unit: 'kg' },
+  { name: 'Cordero', detail: 'Pierna y costillas.', picture: asset('landing/cordero.webp'), unit: 'kg' },
+  { name: 'Embutidos', detail: 'Chorizo y salchicha.', picture: asset('landing/embutidos.webp'), unit: 'kg' },
+  { name: 'Parrilla', detail: 'Combos para el fin de semana.', picture: asset('landing/parrilla.webp'), unit: 'combo' },
 ]
 
 /** days: 0 es domingo y 6 sábado. Con esto se muestra "Abierto ahora". */
@@ -64,7 +65,7 @@ export const services: { icon: IconName; label: string }[] = [
 export const location = {
   city: 'La Paz, Bolivia',
   /** Foto del local. */
-  photo: '/landing/tienda.webp',
+  photo: asset('landing/tienda.webp'),
   /** Lo que busca Google Maps: una dirección o "latitud,longitud". */
   map: '-16.4957,-68.1336',
 }
@@ -78,10 +79,10 @@ export const social: { name: SocialName; label: string; url: string; color: stri
 
 /** Zonas de reparto; x, y son su posición en el mapa dibujado (en %). */
 export const zones = [
-  { name: 'Centro', picture: '/landing/res.webp', x: 18, y: 55 },
-  { name: 'Sopocachi', picture: '/landing/parrilla.webp', x: 45, y: 28 },
-  { name: 'Miraflores', picture: '/landing/pollo.webp', x: 68, y: 66 },
-  { name: 'Obrajes', picture: '/landing/cerdo.webp', x: 86, y: 34 },
+  { name: 'Centro', picture: asset('landing/res.webp'), x: 18, y: 55 },
+  { name: 'Sopocachi', picture: asset('landing/parrilla.webp'), x: 45, y: 28 },
+  { name: 'Miraflores', picture: asset('landing/pollo.webp'), x: 68, y: 66 },
+  { name: 'Obrajes', picture: asset('landing/cerdo.webp'), x: 86, y: 34 },
 ]
 
 /** Autores que hay que mencionar por sus fotos; vacío si las fotos son propias. */

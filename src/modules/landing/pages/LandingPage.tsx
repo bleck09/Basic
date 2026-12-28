@@ -1,3 +1,4 @@
+import { asset } from '@/lib/asset'
 import { useState, type CSSProperties } from 'react'
 import { Icon } from '@/components/atoms/Icon'
 import { SocialIcon } from '@/components/atoms/SocialIcon'
@@ -77,7 +78,7 @@ export function LandingPage() {
             {/* Dos fotos que se mueven a distinta velocidad. */}
             <div className="relative mx-auto h-80 w-full max-w-md md:h-[26rem]">
               <img src={location.photo} alt={`Local de ${brand.name}`} className="absolute top-0 left-0 h-4/5 w-4/5 rounded-3xl object-cover shadow-2xl motion-safe:translate-y-[calc(var(--enter,0)*6rem)]" />
-              <img src="/landing/corte.webp" alt="" className="absolute right-0 bottom-0 h-1/2 w-3/5 rounded-3xl border-4 border-surface object-cover shadow-2xl motion-safe:translate-y-[calc(var(--enter,0)*14rem)]" />
+              <img src={asset('landing/corte.webp')} alt="" className="absolute right-0 bottom-0 h-1/2 w-3/5 rounded-3xl border-4 border-surface object-cover shadow-2xl motion-safe:translate-y-[calc(var(--enter,0)*14rem)]" />
             </div>
             <div className="space-y-6">
               <h2 className="text-4xl font-bold tracking-tight md:text-6xl">{about.title}</h2>

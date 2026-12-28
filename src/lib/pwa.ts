@@ -1,3 +1,4 @@
+import { asset } from '@/lib/asset'
 import { useSyncExternalStore } from 'react'
 
 /** Instalación como app (PWA): registra el cascarón y ofrece "Instalar". */
@@ -18,7 +19,7 @@ window.addEventListener('appinstalled', () => set(null))
 
 // Solo en la versión publicada: en desarrollo guardaría archivos viejos.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'))
+  window.addEventListener('load', () => void navigator.serviceWorker.register(asset('sw.js')))
 }
 
 const subscribe = (listener: () => void) => {

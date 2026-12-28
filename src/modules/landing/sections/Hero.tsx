@@ -1,3 +1,4 @@
+import { asset } from '@/lib/asset'
 import type { PointerEvent } from 'react'
 import { Icon } from '@/components/atoms/Icon'
 import { SocialIcon } from '@/components/atoms/SocialIcon'
@@ -33,7 +34,7 @@ function Scene() {
           <Icon name="menu" className="size-5 text-muted" />
         </div>
         <div className="relative overflow-hidden rounded-2xl bg-linear-to-br from-primary to-accent p-3 text-on-primary md:p-4">
-          <img src="/landing/corte.webp" alt="" className="absolute inset-0 size-full object-cover" />
+          <img src={asset('landing/corte.webp')} alt="" className="absolute inset-0 size-full object-cover" />
           <div className="absolute inset-0 bg-linear-to-r from-shade/75 to-transparent" />
           <p className="relative text-xs font-semibold">Corte del día</p>
           <p className="relative text-xl font-bold md:text-2xl">Lomo</p>
@@ -65,8 +66,8 @@ function Scene() {
           <div className="h-full w-3/4 rounded-full bg-linear-to-r from-primary to-accent" />
         </div>
       </div>
-      <img src="/landing/parrilla.webp" alt="" className={cn(tile, 'top-16 right-0 rotate-6 [animation-delay:-1s]')} />
-      <img src="/landing/embutidos.webp" alt="" className={cn(tile, 'bottom-4 left-0 -rotate-6 [animation-delay:-3s]')} />
+      <img src={asset('landing/parrilla.webp')} alt="" className={cn(tile, 'top-16 right-0 rotate-6 [animation-delay:-1s]')} />
+      <img src={asset('landing/embutidos.webp')} alt="" className={cn(tile, 'bottom-4 left-0 -rotate-6 [animation-delay:-3s]')} />
     </div>
   )
 }
