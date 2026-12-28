@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router'
 import { AccountSheet } from '@/components/organisms/AccountSheet'
 import { MobileNav } from '@/components/organisms/MobileNav'
 import { MoreSheet } from '@/components/organisms/MoreSheet'
 import { Navbar } from '@/components/organisms/Navbar'
+import { PullToRefresh } from '@/components/organisms/PullToRefresh'
 import { Sidebar } from '@/components/organisms/Sidebar'
 import { menuFor } from '@/config/menu'
 import { useIsDesktop } from '@/lib/useIsDesktop'
@@ -17,6 +19,9 @@ export function DashboardLayout() {
   const isDesktop = useIsDesktop()
   const [sheet, setSheet] = useState<'account' | 'more' | null>(null)
   const close = () => setSheet(null)
+  const queries = useQueryClient()
+  // Vuelve a pedir los datos de la pantalla sin perder lo que se está llenando.
+  const refresh = useCallback(() => queries.refetchQueries({ type: 'active' }), [queries])
   const allowed = menuFor(user?.role)
   // "Mi perfil" se abre desde la foto; solo va en la barra si casi no hay otras pantallas.
   const modules = allowed.filter((item) => item.to !== '/app/perfil')
@@ -29,7 +34,11 @@ export function DashboardLayout() {
     <div className="flex min-h-screen flex-col md:flex-row">
       {isDesktop && <Sidebar />}
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-3 pb-28 md:pb-3">
-        <Navbar onAccount={() => setSheet('account')} />
+        {/* La barra se queda fija y el contenido pasa por debajo. */}
+        <div className="sticky top-0 z-30 -mx-1 -mt-3 bg-bg px-1 pt-3">
+          <Navbar onAccount={() => setSheet('account')} />
+        </div>
+        {!isDesktop && <PullToRefresh onRefresh={refresh} />}
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
           <Outlet />
         </main>

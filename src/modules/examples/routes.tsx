@@ -5,6 +5,7 @@ import { appConfig } from '@/config/app'
 import type { MenuItem } from '@/config/menu'
 import { ExamplePage } from './ExamplePage'
 import { examples } from './menu'
+import { ProjectDetailPage } from './projects/ProjectDetailPage'
 import { ProjectsPage } from './projects/ProjectsPage'
 import { NewSalePage } from './sales/NewSalePage'
 import { SalesHistoryPage } from './sales/SalesHistoryPage'
@@ -25,5 +26,5 @@ const pages = (Object.values(examples) as MenuItem[]).flatMap((item) =>
 
 export const exampleRoutes: RouteObject = {
   element: <RequirePermission permission="examples.view" />,
-  children: appConfig.showExamples ? pages : [],
+  children: appConfig.showExamples ? [...pages, { path: 'proyectos/:id', element: <ProjectDetailPage /> }] : [],
 }

@@ -1,27 +1,19 @@
 // EJEMPLO de pantalla con tarjetas también en celular. Para poner foto, añade "image" en la tarjeta.
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
-import { DetailList } from '@/components/molecules/DetailList'
 import { FormField } from '@/components/molecules/FormField'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { DataTable } from '@/components/organisms/DataTable'
 import { Modal } from '@/components/organisms/Modal'
 import { toast } from '@/lib/toast'
-
-const sample = [
-  { name: 'Clínica Central', city: 'La Paz', tasks: 24, progress: 80, team: ['Sara Super', 'Andrés Admin', 'Luis'] },
-  { name: 'Tienda Norte', city: 'El Alto', tasks: 12, progress: 45, team: ['Carla', 'Diego'] },
-  { name: 'Almacén Sur', city: 'Cochabamba', tasks: 8, progress: 20, team: ['Elena'] },
-]
-
-type Project = (typeof sample)[number]
+import { progressOf, projects } from './data'
 
 export function ProjectsPage() {
-  const [selected, setSelected] = useState<Project | null>(null)
-  // En memoria: en un sistema real se guardan en la base de datos.
-  const [projects, setProjects] = useState(sample)
+  const navigate = useNavigate()
+  const [list, setList] = useState(() => [...projects])
   const [draft, setDraft] = useState<{ name: string; city: string } | null>(null)
 
   const create = (event: FormEvent) => {
@@ -29,15 +21,17 @@ export function ProjectsPage() {
     const name = draft?.name.trim()
     const city = draft?.city.trim()
     if (!name || !city) return toast.error('Completa nombre y ciudad')
-    if (projects.some((p) => p.name === name)) return toast.error('Ese proyecto ya existe')
-    setProjects([{ name, city, tasks: 0, progress: 0, team: [] }, ...projects])
+    if (list.some((p) => p.name === name)) return toast.error('Ese proyecto ya existe')
+    const today = new Date().toISOString().slice(0, 10)
+    projects.unshift({ id: crypto.randomUUID(), name, city, start: today, end: today, budget: 0, team: [], tasks: [] })
+    setList([...projects])
     setDraft(null)
     toast.success('Proyecto creado')
   }
 
   return (
     <div className="space-y-4">
-      <HeroBanner label="Resumen general" value={projects.length} caption="Proyectos">
+      <HeroBanner label="Resumen general" value={list.length} caption="Proyectos">
         <Button variant="secondary" onClick={() => setDraft({ name: '', city: '' })}>
           Nuevo proyecto
         </Button>
@@ -45,14 +39,14 @@ export function ProjectsPage() {
 
       <DataTable
         title="Proyectos"
-        rows={projects}
+        rows={list}
         rowKey={(p) => p.name}
         mobile="cards"
         cardHeader="Proyecto"
         columns={[
           { header: 'Ciudad', value: (p) => p.city },
-          { header: 'Tareas', value: (p) => String(p.tasks) },
-          { header: 'Avance', value: (p) => `${p.progress}%` },
+          { header: 'Tareas', value: (p) => String(p.tasks.length) },
+          { header: 'Avance', value: (p) => `${progressOf(p)}%` },
         ]}
         card={(p) => ({
           title: p.name,
@@ -62,27 +56,15 @@ export function ProjectsPage() {
             </Badge>,
           ],
           stats: [
-            { icon: 'file', label: 'Tareas', value: String(p.tasks) },
-            { icon: 'trend', label: 'Avance', value: `${p.progress}%` },
+            { icon: 'file', label: 'Tareas', value: String(p.tasks.length) },
+            { icon: 'trend', label: 'Avance', value: `${progressOf(p)}%` },
           ],
-          progress: p.progress,
-          people: p.team.map((name) => ({ name })),
+          progress: progressOf(p),
+          people: p.team,
         })}
-        actions={(p) => [{ label: 'Ver', icon: 'eye', onClick: () => setSelected(p) }]}
+        actions={(p) => [{ label: 'Ver', icon: 'eye', onClick: () => navigate(p.id) }]}
         searchPlaceholder="Buscar proyecto"
       />
-
-      {selected && (
-        <Modal title={selected.name} icon="folder" onClose={() => setSelected(null)}>
-          <DetailList
-            items={[
-              { icon: 'pin', label: 'Ciudad', value: selected.city },
-              { icon: 'file', label: 'Tareas', value: String(selected.tasks) },
-              { icon: 'trend', label: 'Avance', value: `${selected.progress}%` },
-            ]}
-          />
-        </Modal>
-      )}
 
       {draft && (
         <Modal title="Nuevo proyecto" icon="folder" onClose={() => setDraft(null)}>

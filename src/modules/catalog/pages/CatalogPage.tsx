@@ -4,6 +4,7 @@ import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
+import { Loader } from '@/components/atoms/Loader'
 import { Skeleton } from '@/components/atoms/Skeleton'
 import { Textarea } from '@/components/atoms/Textarea'
 import { EmptyState } from '@/components/molecules/EmptyState'
@@ -12,6 +13,7 @@ import { PasswordInput } from '@/components/atoms/PasswordInput'
 import { FormField } from '@/components/molecules/FormField'
 import { DatePicker, DateRangePicker, type DateRange } from '@/components/molecules/DatePicker'
 import { Card } from '@/components/molecules/Card'
+import { Tabs } from '@/components/molecules/Tabs'
 import { ComboBox } from '@/components/molecules/ComboBox'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { DonutChart } from '@/components/organisms/DonutChart'
@@ -19,6 +21,7 @@ import { DataCard } from '@/components/organisms/DataCard'
 import { RadioGroup } from '@/components/molecules/RadioGroup'
 
 export function CatalogPage() {
+  const [tab, setTab] = useState('resumen')
   const [city, setCity] = useState('')
   const [cities, setCities] = useState<string[]>([])
   const [date, setDate] = useState('')
@@ -88,7 +91,20 @@ export function CatalogPage() {
           </Button>
         </ButtonGroup>
       </Card>
+      <Card title="Pestañas">
+        <Tabs
+          label="Ejemplo de pestañas"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'resumen', label: 'Resumen', icon: 'chart' },
+            { value: 'pagos', label: 'Pagos', icon: 'dollar' },
+            { value: 'datos', label: 'Datos', icon: 'file' },
+          ]}
+        />
+      </Card>
       <Card title="Cargando y vacío">
+        <Loader />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-3">
             <Skeleton className="h-28" />

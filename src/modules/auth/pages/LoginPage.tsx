@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useLocation } from 'react-router'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
@@ -13,12 +14,14 @@ import { useAuth } from '../useAuth'
 
 export function LoginPage() {
   const { login } = useAuth()
+  // Correo de la cuenta recién creada, si se viene del registro.
+  const created = (useLocation().state as { email?: string } | null)?.email
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } })
+  } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: created ?? '', password: '' } })
 
   const onSubmit = handleSubmit(async ({ email, password }) => {
     try {
@@ -31,11 +34,12 @@ export function LoginPage() {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <h1 className="text-center text-2xl font-bold">Iniciar sesión</h1>
+      {created && <Alert tone="success">Cuenta creada. Escribe tu contraseña.</Alert>}
       <FormField label={isDemoMode ? 'Usuario o correo' : 'Correo'} icon="user" required error={errors.email?.message}>
         {(field) => <Input {...field} {...register('email')} autoComplete="username" />}
       </FormField>
       <FormField label="Contraseña" icon="key" required error={errors.password?.message}>
-        {(field) => <PasswordInput {...field} {...register('password')} autoComplete="current-password" />}
+        {(field) => <PasswordInput {...field} {...register('password')} autoComplete="current-password" autoFocus={!!created} />}
       </FormField>
       {errors.root && <Alert>{errors.root.message}</Alert>}
       {appConfig.passwordRecovery && (

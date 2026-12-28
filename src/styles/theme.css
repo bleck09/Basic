@@ -30,6 +30,7 @@
   --color-accent-dark: color-mix(in oklab, var(--color-accent) 70%, #000000);
   --color-blend: color-mix(in oklab, var(--color-primary) 50%, var(--color-accent));
   --color-on-primary: #ffffff;
+  --color-shade: #000000; /* oscurece las fotos */
 
   /* Gráficos con varias partes: tonos del primario de más a menos; gris para "Otros" */
   --color-chart-1: color-mix(in oklab, var(--color-primary) 70%, #000000);
@@ -73,6 +74,12 @@
 }
 
 @layer base {
+  /* Los enlaces a secciones bajan suavemente. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
   body {
     @apply bg-bg font-sans text-text antialiased;
   }
@@ -200,5 +207,63 @@ input::-ms-clear {
   from {
     translate: 0 -0.75rem;
     opacity: 0;
+  }
+}
+
+/* Movimiento de la página de inicio. */
+@keyframes float {
+  50% {
+    translate: 0 -0.75rem;
+  }
+}
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .float {
+    animation: float 5s ease-in-out infinite;
+  }
+  .marquee {
+    animation: marquee 30s linear infinite;
+  }
+}
+
+/* Efectos de las hojas (components/organisms/Layer). */
+@media (prefers-reduced-motion: no-preference) {
+  [data-effect='stack'] > .layer-body {
+    transform: scale(calc(1 - var(--cover, 0) * 0.08));
+    transform-origin: bottom;
+  }
+  [data-effect='zoom'] > .layer-body {
+    overflow: hidden;
+    border-radius: calc(var(--enter, 0) * 5rem);
+    transform: scale(calc(1 - var(--enter, 0) * 0.15));
+  }
+  [data-effect] [data-item],
+  [data-effect] [data-from] {
+    transition:
+      opacity 0.7s ease,
+      translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+    transition-delay: calc(var(--i, 0) * 0.15s);
+  }
+  [data-seen='false'] [data-item],
+  [data-seen='false'] [data-from] {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+  [data-effect='cascade'][data-seen='false'] [data-item] {
+    translate: 0 5rem;
+  }
+  [data-effect='sides'][data-seen='false'] [data-from='left'] {
+    translate: -6rem 0;
+  }
+  [data-effect='sides'][data-seen='false'] [data-from='right'] {
+    translate: 6rem 0;
+  }
+  [data-effect='pop'][data-seen='false'] [data-item] {
+    scale: 0.6;
   }
 }

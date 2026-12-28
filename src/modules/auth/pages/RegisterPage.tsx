@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, type FormEvent } from 'react'
 import { useForm, type UseFormRegister } from 'react-hook-form'
+import { useNavigate } from 'react-router'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { ButtonGroup } from '@/components/atoms/ButtonGroup'
 import { Input } from '@/components/atoms/Input'
 import { PasswordInput } from '@/components/atoms/PasswordInput'
-import { TextLink } from '@/components/atoms/TextLink'
 import { DetailList } from '@/components/molecules/DetailList'
 import { FormField } from '@/components/molecules/FormField'
 import { Stepper } from '@/components/molecules/Stepper'
@@ -25,7 +25,7 @@ const stepFields = [
 
 export function RegisterPage() {
   const [step, setStep] = useState(0)
-  const [done, setDone] = useState(false)
+  const navigate = useNavigate()
   const {
     register,
     handleSubmit,
@@ -44,7 +44,8 @@ export function RegisterPage() {
   const create = handleSubmit(async (data) => {
     try {
       await createAccount(data)
-      setDone(true)
+      // Al ingreso con el correo ya puesto: solo falta la contraseña.
+      navigate('/login', { replace: true, state: { email: data.email } })
     } catch (error) {
       setError('root', { message: (error as Error).message })
     }
@@ -56,14 +57,6 @@ export function RegisterPage() {
     if (last) return create()
     if (await trigger([...stepFields[step]], { shouldFocus: true })) setStep(step + 1)
   }
-
-  if (done)
-    return (
-      <div className="space-y-4 text-center">
-        <Alert tone="success">Cuenta creada. Ya puedes ingresar.</Alert>
-        <TextLink to="/login">Ir a ingresar</TextLink>
-      </div>
-    )
 
   const values = getValues()
 

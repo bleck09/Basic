@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
+import { Loader } from '@/components/atoms/Loader'
 import { rememberUser, signIn, signOut, watchSession, type Session } from './authService'
 import { AuthContext } from './context'
 
@@ -23,7 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer)
   }, [session])
 
-  if (session === undefined) return <p className="p-6 text-center text-muted">Cargando...</p>
+  if (session === undefined) return <Loader full />
 
   return (
     <AuthContext.Provider
