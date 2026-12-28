@@ -3,8 +3,10 @@ import { Controller, useForm } from 'react-hook-form'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
+import { PasswordInput } from '@/components/atoms/PasswordInput'
 import { ComboBox, type Option } from '@/components/molecules/ComboBox'
 import { FormField } from '@/components/molecules/FormField'
+import { ImagePicker } from '@/components/molecules/ImagePicker'
 import { RadioGroup } from '@/components/molecules/RadioGroup'
 import { createSchema, editSchema, statusLabels, type SystemUser, type UserInput } from './types'
 
@@ -31,20 +33,26 @@ export function UserForm({ user, roleOptions, onSave, onCancel, saving, error }:
       password: '',
       role: user?.role ?? 'user',
       status: user?.status ?? 'active',
+      photo: user?.photo ?? '',
     },
   })
 
   return (
     <form onSubmit={handleSubmit(onSave)} noValidate className="space-y-4">
+      <Controller
+        name="photo"
+        control={control}
+        render={({ field: { value, onChange } }) => <ImagePicker value={value} name={user?.name ?? ''} onChange={onChange} />}
+      />
       <FormField label="Nombre" error={errors.name?.message}>
-        {(field) => <Input {...field} {...register('name')} />}
+        {(field) => <Input {...field} {...register('name')} only="letters" />}
       </FormField>
       <FormField label="Correo" error={errors.email?.message}>
         {(field) => <Input {...field} {...register('email')} type="email" readOnly={!!user} />}
       </FormField>
       {!user && (
         <FormField label="Contraseña inicial" error={errors.password?.message}>
-          {(field) => <Input {...field} {...register('password')} type="password" autoComplete="new-password" />}
+          {(field) => <PasswordInput {...field} {...register('password')} autoComplete="new-password" />}
         </FormField>
       )}
       <FormField label="Rol" error={errors.role?.message}>

@@ -3,16 +3,22 @@ import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
+import { PasswordInput } from '@/components/atoms/PasswordInput'
+import { FormField } from '@/components/molecules/FormField'
+import { DatePicker, DateRangePicker, type DateRange } from '@/components/molecules/DatePicker'
 import { Card } from '@/components/molecules/Card'
 import { ComboBox } from '@/components/molecules/ComboBox'
-import { PageHeader } from '@/components/molecules/PageHeader'
+import { HeroBanner } from '@/components/molecules/HeroBanner'
+import { DataCard } from '@/components/organisms/DataCard'
 import { RadioGroup } from '@/components/molecules/RadioGroup'
 
 export function CatalogPage() {
   const [city, setCity] = useState('')
+  const [date, setDate] = useState('')
+  const [range, setRange] = useState<DateRange>({ from: '', to: '' })
   return (
-    <div className="max-w-2xl space-y-4">
-      <PageHeader title="Componentes" subtitle="Todos usan los colores y la letra globales." />
+    <div className="space-y-4">
+      <HeroBanner label="Biblioteca" value="UI" caption="Componentes" />
       <Card title="Botones">
         <div className="flex flex-wrap gap-2">
           <Button>Primario</Button>
@@ -22,17 +28,37 @@ export function CatalogPage() {
         </div>
       </Card>
       <Card title="Texto y combo">
-        <Input placeholder="Caja de texto" aria-label="Caja de texto" />
-        <ComboBox
-          options={[
-            { value: '1', label: 'Arequipa' },
-            { value: '2', label: 'Cusco' },
-            { value: '3', label: 'Lima' },
-          ]}
-          value={city}
-          onChange={setCity}
-          placeholder="Elige una ciudad"
-        />
+        <FormField label="Caja de texto">{(field) => <Input {...field} />}</FormField>
+        <FormField label="Sede">
+          {(field) => (
+            <ComboBox
+              {...field}
+              options={[
+                { value: 'pe', label: 'Lima', badge: 'PE', description: 'ORG-PER-01 · Perú' },
+                { value: 'bo', label: 'Cochabamba', badge: 'BO', description: 'ORG-BOL-01 · Bolivia' },
+                { value: 'ar', label: 'Córdoba', badge: 'AR', description: 'ORG-ARG-01 · Argentina' },
+              ]}
+              value={city}
+              onChange={setCity}
+              searchPlaceholder="Buscar sede, país o código"
+            />
+          )}
+        </FormField>
+      </Card>
+      <Card title="Campos">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label="Solo números">{(field) => <Input {...field} only="number" />}</FormField>
+          <FormField label="Monto">{(field) => <Input {...field} only="decimal" />}</FormField>
+          <FormField label="Solo letras">{(field) => <Input {...field} only="letters" />}</FormField>
+          <FormField label="Letras y números">{(field) => <Input {...field} only="alphanumeric" />}</FormField>
+          <FormField label="Contraseña">{(field) => <PasswordInput {...field} autoComplete="new-password" />}</FormField>
+          <FormField label="Fecha de inicio">{(field) => <DatePicker {...field} value={date} onChange={setDate} />}</FormField>
+        </div>
+      </Card>
+      <Card title="Fechas">
+        <div className="flex flex-wrap gap-3">
+          <DateRangePicker value={range} onChange={setRange} />
+        </div>
       </Card>
       <Card title="Radios y checkbox">
         <RadioGroup legend="Opción" name="demo" options={[{ value: 'a', label: 'Uno' }, { value: 'b', label: 'Dos' }]} />
@@ -44,6 +70,32 @@ export function CatalogPage() {
           <Badge tone="success">Activo</Badge>
           <Badge tone="danger">Inactivo</Badge>
         </div>
+      </Card>
+      <Card title="Tarjeta con datos, avance y participantes">
+        <ul className="max-w-sm">
+          <DataCard
+            info={{
+              title: 'Proyecto de ejemplo',
+              tags: [
+                <Badge key="when" solid>
+                  Cada domingo
+                </Badge>,
+                <Badge key="status" solid tone="success">
+                  En curso
+                </Badge>,
+              ],
+              stats: [
+                { icon: 'chart', label: 'Cuota', value: 'Bs. 100' },
+                { icon: 'chart', label: 'Total', value: 'Bs. 1.100' },
+                { icon: 'chart', label: 'Ronda', value: '3 de 11' },
+              ],
+              details: [{ icon: 'calendar', text: 'Próxima fecha: 03 ene 2027' }],
+              progress: 27,
+              people: ['Ana', 'Luis', 'Carla', 'Diego', 'Elena', 'Fabio', 'Gina'].map((name) => ({ name })),
+            }}
+            actions={[{ label: 'Ver detalles', icon: 'eye', onClick: () => {} }]}
+          />
+        </ul>
       </Card>
     </div>
   )

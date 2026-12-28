@@ -9,6 +9,7 @@ import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
 import { CatalogPage } from '@/modules/catalog/pages/CatalogPage'
 import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
 import { LandingPage } from '@/modules/landing/pages/LandingPage'
+import { ProfilePage } from '@/modules/profile/pages/ProfilePage'
 import { RolesPage } from '@/modules/roles/pages/RolesPage'
 import { usersRoutes } from '@/modules/users/routes'
 import { RequireAuth, RequirePermission } from './guards'
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
             element: <DashboardLayout />,
             children: [
               { index: true, element: <DashboardPage /> },
+              { path: 'perfil', element: <ProfilePage /> },
               { element: <RequirePermission permission="catalog.view" />, children: [{ path: 'ui', element: <CatalogPage /> }] },
               { element: <RequirePermission permission="roles.view" />, children: [{ path: 'roles', element: <RolesPage /> }] },
               usersRoutes,

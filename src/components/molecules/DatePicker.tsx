@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Icon } from '@/components/atoms/Icon'
+import { cn } from '@/lib/cn'
+import { addDays, shortDate, toISO } from '@/lib/dates'
+import { Calendar } from './Calendar'
+
+/** Botón con desplegable de calendario; se cierra con clic fuera o Escape. */
+interface PopoverProps {
+  text: string
+  empty: boolean
+  children: (close: () => void) => ReactNode
+  /** Si recibe id, se comporta como campo dentro de <FormField>. */
+  field?: { id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string; className?: string }
+}
+
+function DatePopover({ text, empty, children, field }: PopoverProps) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false)
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+
+  return (
+    <div
+      ref={root}
+      className={cn('relative', field?.id ? 'w-full' : 'w-fit')}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return
+        e.preventDefault()
+        e.stopPropagation()
+        setOpen(false)
+      }}
+    >
+      <button
+        {...field}
+        type="button"
+        aria-haspopup="dialog"
+        data-empty={empty || undefined}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={cn(
+          'flex items-center gap-2 border bg-surface px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary aria-invalid:border-danger',
+          field?.id ? 'w-full rounded-control' : 'rounded-full font-semibold',
+          open ? 'border-primary' : 'border-border',
+          field?.className,
+        )}
+      >
+        <Icon name="calendar" className={cn('size-4 shrink-0 text-primary', field?.id && 'order-last ml-auto')} />
+        <span className={cn('min-h-5', empty && 'text-muted')}>{text}</span>
+      </button>
+      {open && <div className="absolute left-0 z-30 mt-2 rounded-card border border-border bg-surface p-3 shadow-xl">{children(() => setOpen(false))}</div>}
+    </div>
+  )
+}
+
+type DatePickerProps = NonNullable<PopoverProps['field']> & {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+}
+
+export function DatePicker({ value, onChange, placeholder = 'Fecha', ...field }: DatePickerProps) {
+  return (
+    <DatePopover text={value ? shortDate(value) : placeholder} empty={!value} field={field}>
+      {(close) => (
+        <Calendar
+          from={value}
+          onSelect={(iso) => {
+            onChange(iso)
+            close()
+          }}
+        />
+      )}
+    </DatePopover>
+  )
+}
+
+export interface DateRange {
+  from: string
+  to: string
+}
+
+const presets: { label: string; range: () => DateRange }[] = [
+  { label: 'Hoy', range: () => ({ from: toISO(new Date()), to: toISO(new Date()) }) },
+  { label: '7 días', range: () => ({ from: toISO(addDays(new Date(), -6)), to: toISO(new Date()) }) },
+  { label: 'Mes', range: () => ({ from: toISO(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), to: toISO(new Date()) }) },
+  { label: 'Todo', range: () => ({ from: '', to: '' }) },
+]
+
+/** Desde / hasta: primer clic marca el inicio y el segundo el final. */
+export function DateRangePicker({ value, onChange }: { value: DateRange; onChange: (value: DateRange) => void }) {
+  const { from, to } = value
+  const text = !from ? 'Desde – Hasta' : `${shortDate(from)} – ${to ? shortDate(to) : '...'}`
+
+  return (
+    <DatePopover text={text} empty={!from}>
+      {(close) => (
+        <div className="space-y-2">
+          <div className="flex gap-1">
+            {presets.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                className="flex-1 rounded-full bg-bg px-2 py-1 text-xs font-bold hover:bg-primary-soft"
+                onClick={() => {
+                  onChange(p.range())
+                  close()
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <Calendar
+            from={from}
+            to={to}
+            onSelect={(iso) => {
+              if (!from || to) return onChange({ from: iso, to: '' })
+              onChange(iso < from ? { from: iso, to: from } : { from, to: iso })
+              close()
+            }}
+          />
+        </div>
+      )}
+    </DatePopover>
+  )
+}

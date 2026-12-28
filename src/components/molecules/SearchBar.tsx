@@ -1,7 +1,17 @@
+import { Icon } from '@/components/atoms/Icon'
 import { Input } from '@/components/atoms/Input'
 
-export function SearchBar({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+interface Props {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+}
+
+export function SearchBar({ value, onChange, placeholder = 'Buscar...' }: Props) {
   return (
-    <Input type="search" aria-label="Buscar" placeholder="Buscar..." className="max-w-xs" value={value} onChange={(e) => onChange(e.target.value)} />
+    <div className="relative min-w-48 flex-1 sm:max-w-80">
+      <Icon name="search" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+      <Input type="search" aria-label="Buscar" placeholder={placeholder} className="rounded-full pl-9" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
   )
 }

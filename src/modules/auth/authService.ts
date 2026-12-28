@@ -1,10 +1,13 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  EmailAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
+  updatePassword,
   type User as Account,
 } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
@@ -24,7 +27,8 @@ async function loadSession(account: Account): Promise<Session | null> {
   if (!(expiresAt > Date.now())) return null
   const profile = (await getDoc(doc(firebase().db, 'users', account.uid))).data()
   if (profile?.status !== 'active') return null
-  return { user: { id: account.uid, name: profile.name, email: profile.email, role: profile.role }, expiresAt }
+  const { name, email, role, photo } = profile
+  return { user: { id: account.uid, name, email, role, photo, createdAt: account.metadata.creationTime }, expiresAt }
 }
 
 export async function signOut() {
@@ -79,5 +83,22 @@ export async function recoverPassword(email: string) {
   if (isDemoMode) return
   await sendPasswordResetEmail(firebase().auth, email).catch(() => {
     throw new Error('No se pudo enviar el correo. Inténtalo más tarde.')
+  })
+}
+
+/** En modo demo la sesión se guarda aparte; con Firebase se relee del servidor. */
+export function rememberUser(session: Session) {
+  if (isDemoMode) demo.remember(session)
+}
+
+export async function changePassword(current: string, next: string) {
+  if (isDemoMode) return demo.changePassword(current, next)
+  const account = firebase().auth.currentUser
+  if (!account?.email) throw new Error('Vuelve a iniciar sesión')
+  await reauthenticateWithCredential(account, EmailAuthProvider.credential(account.email, current)).catch(() => {
+    throw new Error('La contraseña actual no es correcta')
+  })
+  await updatePassword(account, next).catch(() => {
+    throw new Error('No se pudo cambiar la contraseña')
   })
 }

@@ -1,6 +1,7 @@
 import { Badge } from '@/components/atoms/Badge'
-import { PageHeader } from '@/components/molecules/PageHeader'
-import { DataTable, type Column } from '@/components/organisms/DataTable'
+import { HeroBanner } from '@/components/molecules/HeroBanner'
+import { DataTable } from '@/components/organisms/DataTable'
+import type { Column } from '@/components/organisms/dataTypes'
 import { can, permissions, roles, type Permission, type Role } from '@/config/permissions'
 
 const columns: Column<Permission>[] = [
@@ -15,8 +16,8 @@ const columns: Column<Permission>[] = [
 export function RolesPage() {
   return (
     <div className="space-y-4">
-      <PageHeader title="Roles y permisos" subtitle="Se definen en src/config/permissions.ts y firestore.rules." />
-      <DataTable columns={columns} rows={Object.keys(permissions) as Permission[]} rowKey={(p) => p} pageSize={10} />
+      <HeroBanner label="Resumen general" value={Object.keys(roles).length} caption="Roles" />
+      <DataTable columns={columns} rows={Object.keys(permissions) as Permission[]} rowKey={(p) => p} />
     </div>
   )
 }

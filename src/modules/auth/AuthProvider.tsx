@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { signIn, signOut, watchSession, type Session } from './authService'
+import { rememberUser, signIn, signOut, watchSession, type Session } from './authService'
 import { AuthContext } from './context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -34,6 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(await signIn(email, password))
         },
         logout: signOut,
+        updateUser: (changes) => {
+          if (!session) return
+          const next = { ...session, user: { ...session.user, ...changes } }
+          rememberUser(next)
+          setSession(next)
+        },
       }}
     >
       {children}

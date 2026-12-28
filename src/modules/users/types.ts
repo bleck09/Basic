@@ -6,7 +6,8 @@ const fields = {
   name: z.string().trim().min(3, 'Mínimo 3 caracteres'),
   email: z.email('Correo no válido'),
   role: z.enum(['user', 'admin', 'superadmin'], 'Elige un rol'),
-  status: z.enum(['active', 'inactive']),
+  status: z.enum(['active', 'inactive', 'archived']),
+  photo: z.string(),
 }
 
 export const createSchema = z.object({ ...fields, password: newPassword })
@@ -19,7 +20,9 @@ export interface SystemUser {
   name: string
   email: string
   role: Role
-  status: 'active' | 'inactive'
+  status: 'active' | 'inactive' | 'archived'
+  photo?: string
 }
 
-export const statusLabels = { active: 'Activo', inactive: 'Inactivo' }
+export const statusLabels = { active: 'Activo', inactive: 'Inactivo', archived: 'Archivado' }
+export const statusTones = { active: 'success', inactive: 'danger', archived: 'muted' } as const

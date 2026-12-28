@@ -5,6 +5,8 @@ export interface User {
   name: string
   email: string
   role: Role
+  photo?: string
+  createdAt?: string
 }
 
 export interface Registration {

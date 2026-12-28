@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
+import { PasswordInput } from '@/components/atoms/PasswordInput'
 import { TextLink } from '@/components/atoms/TextLink'
 import { FormField } from '@/components/molecules/FormField'
 import { register as createAccount } from '../authService'
@@ -39,16 +40,16 @@ export function RegisterPage() {
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <h1 className="text-xl font-semibold">Crear cuenta</h1>
       <FormField label="Nombre" error={errors.name?.message}>
-        {(field) => <Input {...field} {...register('name')} autoComplete="name" />}
+        {(field) => <Input {...field} {...register('name')} only="letters" autoComplete="name" />}
       </FormField>
       <FormField label="Correo" error={errors.email?.message}>
         {(field) => <Input {...field} {...register('email')} type="email" autoComplete="email" />}
       </FormField>
       <FormField label="Contraseña" error={errors.password?.message}>
-        {(field) => <Input {...field} {...register('password')} type="password" autoComplete="new-password" />}
+        {(field) => <PasswordInput {...field} {...register('password')} autoComplete="new-password" />}
       </FormField>
       <FormField label="Repetir contraseña" error={errors.confirm?.message}>
-        {(field) => <Input {...field} {...register('confirm')} type="password" autoComplete="new-password" />}
+        {(field) => <PasswordInput {...field} {...register('confirm')} autoComplete="new-password" />}
       </FormField>
       {errors.root && <Alert>{errors.root.message}</Alert>}
       <Button type="submit" className="w-full" disabled={isSubmitting}>

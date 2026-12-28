@@ -5,7 +5,7 @@ import { demoStore } from '@/modules/auth/demoStore'
 import type { SystemUser, UserInput } from './types'
 
 export async function listUsers(): Promise<SystemUser[]> {
-  if (isDemoMode) return demoStore.users.map(({ id, name, email, role, status }) => ({ id, name, email, role, status }))
+  if (isDemoMode) return demoStore.users.map(({ id, name, email, role, status, photo }) => ({ id, name, email, role, status, photo }))
   const snapshot = await getDocs(collection(firebase().db, 'users'))
   return snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as SystemUser)
 }

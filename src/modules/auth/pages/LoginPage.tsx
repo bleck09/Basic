@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
+import { PasswordInput } from '@/components/atoms/PasswordInput'
 import { TextLink } from '@/components/atoms/TextLink'
 import { FormField } from '@/components/molecules/FormField'
 import { isDemoMode, isFirebaseConfigured } from '@/lib/firebase'
@@ -33,7 +34,7 @@ export function LoginPage() {
         {(field) => <Input {...field} {...register('email')} autoComplete="username" />}
       </FormField>
       <FormField label="Contraseña" error={errors.password?.message}>
-        {(field) => <Input {...field} {...register('password')} type="password" autoComplete="current-password" />}
+        {(field) => <PasswordInput {...field} {...register('password')} autoComplete="current-password" />}
       </FormField>
       {errors.root && <Alert>{errors.root.message}</Alert>}
       <Button type="submit" className="w-full" disabled={isSubmitting || (!isFirebaseConfigured && !isDemoMode)}>

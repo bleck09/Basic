@@ -25,9 +25,9 @@ export function watch(onChange: (session: Session | null) => void) {
 export function signIn(login: string, password: string, minutes: number): Session {
   const found = demoStore.users.find((u) => (u.id === login || u.email === login) && u.password === password)
   if (!found || found.status !== 'active') throw new Error('Usuario o contraseña incorrectos')
-  const { id, name, email, role } = found
-  const session = { user: { id, name, email, role }, expiresAt: Date.now() + minutes * 60_000 }
-  sessionStorage.setItem(KEY, JSON.stringify(session))
+  const { id, name, email, role, photo } = found
+  const session = { user: { id, name, email, role, photo, createdAt: '2026-09-24T12:00:00' }, expiresAt: Date.now() + minutes * 60_000 }
+  remember(session)
   return session
 }
 
@@ -39,4 +39,12 @@ export function register({ name, email, password }: Registration) {
 export function signOut() {
   sessionStorage.removeItem(KEY)
   listener(null)
+}
+
+export const remember = (session: Session) => sessionStorage.setItem(KEY, JSON.stringify(session))
+
+export function changePassword(current: string, next: string) {
+  const found = demoStore.users.find((u) => u.id === read()?.user.id)
+  if (found?.password !== current) throw new Error('La contraseña actual no es correcta')
+  found.password = next
 }

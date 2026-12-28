@@ -17,11 +17,32 @@ service cloud.firestore {
       return isSuper() || (isActive() && get(profilePath()).data.role == 'admin');
     }
     function validProfile() {
-      return request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status'])
+      return request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'photo'])
         && request.resource.data.name is string
         && request.resource.data.email is string
         && request.resource.data.role in ['user', 'admin', 'superadmin']
-        && request.resource.data.status in ['active', 'inactive'];
+        && request.resource.data.status in ['active', 'inactive', 'archived']
+        && validPhoto(request.resource.data.get('photo', ''));
+    }
+    function validText(key, max) {
+      return request.resource.data.get(key, '') is string && request.resource.data.get(key, '').size() <= max;
+    }
+    function validLink(key) {
+      return validText(key, 200) && request.resource.data.get(key, '').matches('(https://.*)?');
+    }
+    function validExtras() {
+      return request.resource.data.keys().hasOnly(['nick', 'city', 'document', 'phone', 'cover',
+          'whatsapp', 'facebook', 'linkedin', 'tiktok', 'instagram', 'youtube', 'website'])
+        && validText('nick', 80) && validText('city', 80) && validText('document', 80)
+        && validText('phone', 80) && validText('whatsapp', 15)
+        && validLink('facebook') && validLink('linkedin') && validLink('tiktok')
+        && validLink('instagram') && validLink('youtube') && validLink('website')
+        && validPhoto(request.resource.data.get('cover', ''));
+    }
+    // Solo imágenes pequeñas generadas por la app (nada de enlaces externos).
+    function validPhoto(photo) {
+      return photo is string && photo.size() < 300000
+        && (photo == '' || photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
     }
 
     match /users/{uid} {
@@ -43,6 +64,15 @@ service cloud.firestore {
       allow update: if validProfile() && request.auth.uid != uid
         && request.resource.data.email == resource.data.email
         && (isSuper() || (isAdmin() && resource.data.role == 'user' && request.resource.data.role == 'user'));
+
+      // Cada persona activa puede cambiar SOLO su nombre y su foto (nunca rol ni estado).
+      allow update: if isActive() && request.auth.uid == uid && validProfile()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo']);
+    }
+
+    match /profiles/{uid} {
+      allow read: if (isActive() && request.auth.uid == uid) || isAdmin();
+      allow create, update: if isActive() && request.auth.uid == uid && validExtras();
     }
 
     // Todo lo que no esté declarado arriba queda bloqueado.

@@ -1,15 +1,37 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
+const solidTones = {
+  success: 'bg-success',
+  danger: 'bg-danger',
+  primary: 'bg-overlay',
+  muted: 'bg-overlay',
+}
+
 const tones = {
   success: 'text-success',
   danger: 'text-danger',
   primary: 'text-primary',
+  muted: 'text-muted',
 }
 
-export function Badge({ tone = 'primary', children }: { tone?: keyof typeof tones; children: ReactNode }) {
+export type BadgeTone = keyof typeof tones
+
+interface Props {
+  tone?: BadgeTone
+  /** Rellena, para ponerla sobre portadas. */
+  solid?: boolean
+  children: ReactNode
+}
+
+export function Badge({ tone = 'primary', solid, children }: Props) {
   return (
-    <span className={cn('inline-block rounded-full border border-current px-2 py-0.5 text-xs font-medium', tones[tone])}>
+    <span
+      className={cn(
+        'inline-block rounded-full border px-3 py-0.5 text-xs font-bold',
+        solid ? cn('border-on-primary/30 text-on-primary', solidTones[tone]) : cn('border-current', tones[tone]),
+      )}
+    >
       {children}
     </span>
   )
