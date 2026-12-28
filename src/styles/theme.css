@@ -267,3 +267,9 @@ input::-ms-clear {
     scale: 0.6;
   }
 }
+
+/* Pantalla de bienvenida al ingresar. */
+.welcome,
+.welcome-text {
+  animation: toast-in 0.3s ease-out;
+}

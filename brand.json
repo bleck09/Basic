@@ -1,0 +1,9 @@
+{
+  "name": "Basic",
+  "shortName": "Basic",
+  "description": "Sistema de gestión",
+  "color": "#3275bd",
+  "accent": "#17806f",
+  "base": "/Basic/",
+  "repo": ""
+}

@@ -38,13 +38,35 @@ Se definen en `src/config/permissions.ts`. Si cambias quién puede hacer qué, a
 | Menú | `src/config/menu.ts` |
 | Logos | `src/assets/logos/` (y `public/favicon.svg`) |
 
-## App instalable (PWA)
+## Crear un sistema desde esta base
 
-En cada proyecto nuevo cambia el nombre y el color en `public/manifest.webmanifest` e `index.html`, y los iconos de `public/icons/`. Solo se instala desde la versión publicada (HTTPS).
+Primero crea en GitHub dos repositorios vacíos: el del código (privado) y el de publicación (público).
+
+```bash
+git clone https://github.com/bleck09/Basic.git mi-sistema
+cd mi-sistema
+git remote rename origin base
+git remote add origin https://github.com/TU_CUENTA/mi-sistema.git
+git push -u origin main
+npm install
+```
+
+- Crea su proyecto de Firebase y su propio `.env.local`.
+- En `brand.json`: nombre, colores, `"base": "/mi-sistema-web/"` y `"repo"` (el de publicación).
+- `npm run dev` para trabajar; `npm run publicar` para publicar solo `docs/`.
+- Mejoras de la base: `git pull base main`.
+
+## Marca de cada sistema
+
+1. Edita `brand.json` (nombre, colores y carpeta del sitio, p. ej. `/mi-sistema/`).
+2. Reemplaza `src/assets/logos/logo-mark.svg`.
+3. Ejecuta `npm run brand`: genera iconos, favicon, manifiesto, colores y título.
+
+La página pública se edita en `src/modules/landing/content.ts`. La app solo se instala desde la versión publicada.
 
 ## Publicar en GitHub Pages
 
-`npm run build:pages` deja el sitio en `docs/`; súbelo con git y activa Settings → Pages → `main` + `/docs`. En otro repositorio cambia `/Basic/` en `vite.config.ts`.
+`npm run build:pages` deja el sitio en `docs/`; súbelo con git y activa Settings → Pages → `main` + `/docs`.
 
 ## Estructura
 

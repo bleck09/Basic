@@ -1,7 +1,8 @@
+import brand from '../../brand.json'
 import logoMark from '@/assets/logos/logo-mark.svg'
 
 export const appConfig = {
-  name: 'Basic',
+  name: brand.name,
   logo: logoMark,
   /** Imagen grande de los banners; cámbiala por la ilustración de cada sistema. */
   illustration: logoMark,
