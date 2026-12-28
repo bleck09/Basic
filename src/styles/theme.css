@@ -31,6 +31,12 @@
   --color-blend: color-mix(in oklab, var(--color-primary) 50%, var(--color-accent));
   --color-on-primary: #ffffff;
 
+  /* Gráficos con varias partes: tonos del primario de más a menos; gris para "Otros" */
+  --color-chart-1: color-mix(in oklab, var(--color-primary) 70%, #000000);
+  --color-chart-2: var(--color-primary);
+  --color-chart-3: color-mix(in oklab, var(--color-primary) 62%, #ffffff);
+  --color-chart-4: color-mix(in oklab, var(--color-neutral) 40%, #ffffff);
+
   /* Botón secundario */
   --color-secondary: var(--color-surface);
   --color-secondary-hover: var(--color-bg);
@@ -91,7 +97,7 @@
     font-weight: 700;
     transition: all 0.15s ease;
   }
-  .field:has(input[placeholder=' ']:placeholder-shown:not(:focus, :autofill), button[data-empty][aria-expanded='false']:not(:focus)) .field-label {
+  .field:has(input[placeholder=' ']:placeholder-shown:not(:focus, :autofill), textarea[placeholder=' ']:placeholder-shown:not(:focus), button[data-empty][aria-expanded='false']:not(:focus)) .field-label {
     top: calc(50% + 0.25rem);
     background: transparent;
     color: var(--color-muted);
@@ -101,5 +107,55 @@
   }
   .field:has(input[placeholder=' ']:placeholder-shown:not(:focus, :autofill)) .field-label-icon {
     left: 2rem;
+  }
+}
+
+/* ===== Modo oscuro: solo cambian los neutros y los tonos suaves ===== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #141b27;
+  --color-bg: color-mix(in oklab, var(--color-primary) 6%, #0a0f18);
+  --color-border: color-mix(in oklab, var(--color-neutral) 35%, #0a0f18);
+  --color-muted: color-mix(in oklab, var(--color-neutral) 60%, #ffffff);
+  --color-text: #e6ebf2;
+  --color-overlay: rgb(0 0 0 / 0.6);
+  --color-primary-soft: color-mix(in oklab, var(--color-primary) 30%, #141b27);
+  --color-accent-soft: color-mix(in oklab, var(--color-accent) 30%, #141b27);
+  /* Más claros para que el texto de color se lea sobre fondo oscuro. */
+  --color-success: #4ade80;
+  --color-chart-1: color-mix(in oklab, var(--color-primary) 40%, #ffffff);
+  --color-chart-2: color-mix(in oklab, var(--color-primary) 75%, #ffffff);
+  --color-chart-3: color-mix(in oklab, var(--color-primary) 80%, #000000);
+  --color-chart-4: color-mix(in oklab, var(--color-neutral) 70%, #141b27);
+}
+:root[data-theme='dark'] .text-primary {
+  color: color-mix(in oklab, var(--color-primary) 55%, #ffffff);
+}
+:root[data-theme='dark'] .bg-surface.text-primary {
+  background-color: var(--color-primary-soft);
+}
+
+/* Panel inferior del celular */
+.sheet[open] {
+  animation: sheet-up 0.2s ease-out;
+}
+@keyframes sheet-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+/* En un área de texto la etiqueta descansa arriba, no al centro. */
+.field:has(textarea:placeholder-shown:not(:focus)) .field-label {
+  top: 1.75rem;
+}
+
+.toast {
+  animation: toast-in 0.2s ease-out;
+}
+@keyframes toast-in {
+  from {
+    translate: 0 -0.75rem;
+    opacity: 0;
   }
 }

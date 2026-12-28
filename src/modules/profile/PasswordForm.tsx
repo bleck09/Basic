@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Alert } from '@/components/atoms/Alert'
@@ -8,6 +7,7 @@ import { PasswordInput } from '@/components/atoms/PasswordInput'
 import { Card } from '@/components/molecules/Card'
 import { FormField } from '@/components/molecules/FormField'
 import { changePassword } from '@/modules/auth/authService'
+import { toast } from '@/lib/toast'
 import { newPassword } from '@/modules/auth/schemas'
 
 const schema = z
@@ -21,7 +21,6 @@ const fields = [
 ] as const
 
 export function PasswordForm() {
-  const [done, setDone] = useState(false)
   const {
     register,
     handleSubmit,
@@ -31,11 +30,10 @@ export function PasswordForm() {
   } = useForm({ resolver: zodResolver(schema), defaultValues: { current: '', next: '', confirm: '' } })
 
   const submit = handleSubmit(async ({ current, next }) => {
-    setDone(false)
     try {
       await changePassword(current, next)
       reset()
-      setDone(true)
+      toast.success('Contraseña actualizada')
     } catch (error) {
       setError('root', { message: (error as Error).message })
     }
@@ -50,7 +48,6 @@ export function PasswordForm() {
           </FormField>
         ))}
         {errors.root && <Alert>{errors.root.message}</Alert>}
-        {done && <Alert tone="success">Contraseña actualizada.</Alert>}
         <Button type="submit" disabled={isSubmitting}>
           Cambiar contraseña
         </Button>

@@ -41,14 +41,14 @@ export function ProfileSection<T extends FieldValues>({ title, subtitle, schema,
   return (
     <Card>
       <form onSubmit={submit} noValidate className="space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-bold">{title}</h2>
-            <p className="text-sm text-muted">{subtitle}</p>
+            <p className="text-sm break-words text-muted">{subtitle}</p>
           </div>
           {!editing && (
             <Button key="edit" variant="secondary" className="gap-2" onClick={() => setEditing(true)}>
-              <Icon name="edit" /> Editar información
+              <Icon name="edit" /> Editar
             </Button>
           )}
         </div>

@@ -24,8 +24,8 @@ export function BarChart({ data, format = String, title }: Props) {
           </span>
         ))}
       </div>
-      <div className="min-w-0 flex-1 overflow-x-auto">
-        <div className="min-w-[36rem]">
+      <div className="min-w-0 flex-1">
+        <div>
           <div className="relative h-48">
             <div aria-hidden className="absolute inset-0 flex flex-col justify-between">
               {ticks.map((t) => (
@@ -49,8 +49,9 @@ export function BarChart({ data, format = String, title }: Props) {
             </ul>
           </div>
           <div aria-hidden className="mt-1 flex gap-0.5 text-xs text-muted">
-            {data.map((d) => (
-              <span key={d.label} className="flex-1 text-center">
+            {data.map((d, i) => (
+              // Con muchos días, en celular se muestra una etiqueta sí y otra no.
+              <span key={d.label} className={cn('flex min-w-0 flex-1 justify-center', data.length > 14 && i % 2 === 1 && 'max-sm:invisible')}>
                 {d.label}
               </span>
             ))}

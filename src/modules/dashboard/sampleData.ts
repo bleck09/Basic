@@ -21,3 +21,11 @@ export const topProducts: RankingItem[] = [
   { name: 'Agua 600ml', detail: '48 u.', value: 'Bs 240.00' },
   { name: 'Leche', detail: '39 u.', value: 'Bs 273.00' },
 ]
+
+export const salesByCategory = [
+  { label: 'Bebidas', value: 1970 },
+  { label: 'Lácteos', value: 1315 },
+  { label: 'Snacks', value: 938 },
+  { label: 'Panadería', value: 310 },
+  { label: 'Limpieza', value: 157 },
+]

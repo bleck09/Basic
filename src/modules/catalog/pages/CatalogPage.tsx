@@ -3,12 +3,17 @@ import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
+import { Skeleton } from '@/components/atoms/Skeleton'
+import { Textarea } from '@/components/atoms/Textarea'
+import { EmptyState } from '@/components/molecules/EmptyState'
+import { toast } from '@/lib/toast'
 import { PasswordInput } from '@/components/atoms/PasswordInput'
 import { FormField } from '@/components/molecules/FormField'
 import { DatePicker, DateRangePicker, type DateRange } from '@/components/molecules/DatePicker'
 import { Card } from '@/components/molecules/Card'
 import { ComboBox } from '@/components/molecules/ComboBox'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
+import { DonutChart } from '@/components/organisms/DonutChart'
 import { DataCard } from '@/components/organisms/DataCard'
 import { RadioGroup } from '@/components/molecules/RadioGroup'
 
@@ -55,6 +60,27 @@ export function CatalogPage() {
           <FormField label="Fecha de inicio">{(field) => <DatePicker {...field} value={date} onChange={setDate} />}</FormField>
         </div>
       </Card>
+      <Card title="Área de texto">
+        <FormField label="Observaciones">{(field) => <Textarea {...field} maxLength={200} />}</FormField>
+      </Card>
+      <Card title="Avisos">
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => toast.success('Guardado')}>Aviso de éxito</Button>
+          <Button variant="danger" onClick={() => toast.error('No se pudo guardar')}>
+            Aviso de error
+          </Button>
+        </div>
+      </Card>
+      <Card title="Cargando y vacío">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-3">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+          <EmptyState title="Sin datos" icon="file" />
+        </div>
+      </Card>
       <Card title="Fechas">
         <div className="flex flex-wrap gap-3">
           <DateRangePicker value={range} onChange={setRange} />
@@ -63,6 +89,17 @@ export function CatalogPage() {
       <Card title="Radios y checkbox">
         <RadioGroup legend="Opción" name="demo" options={[{ value: 'a', label: 'Uno' }, { value: 'b', label: 'Dos' }]} />
         <Checkbox label="Acepto" />
+      </Card>
+      <Card title="Gráfico de dona">
+        <DonutChart
+          title="Ventas por categoría"
+          data={[
+            { label: 'Tecnología', value: 42 },
+            { label: 'Muebles', value: 28 },
+            { label: 'Oficina', value: 20 },
+            { label: 'Otros', value: 10 },
+          ]}
+        />
       </Card>
       <Card title="Etiquetas">
         <div className="flex gap-2">

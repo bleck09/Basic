@@ -5,11 +5,13 @@ import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { ComboBox } from '@/components/molecules/ComboBox'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
+import { Loading } from '@/components/molecules/Loading'
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog'
 import { DataTable } from '@/components/organisms/DataTable'
 import type { RowAction } from '@/components/organisms/dataTypes'
 import { Modal } from '@/components/organisms/Modal'
 import { can, roleOptions, roles } from '@/config/permissions'
+import { toast } from '@/lib/toast'
 import { useAuth } from '@/modules/auth/useAuth'
 import { UserForm } from '../UserForm'
 import { userCard, userColumns } from '../columns'
@@ -25,7 +27,8 @@ export function UsersPage() {
   const client = useQueryClient()
   const { data = [], isPending, isError } = useQuery({ queryKey: ['users'], queryFn: listUsers })
 
-  const done = () => {
+  const done = (message: string) => {
+    toast.success(message)
     setDialog(null)
     return client.invalidateQueries({ queryKey: ['users'] })
   }
@@ -35,11 +38,11 @@ export function UsersPage() {
       const { name, role, status, photo } = input
       return updateUser({ id: dialog.user.id, email: dialog.user.email, name, role, status, photo })
     },
-    onSuccess: done,
+    onSuccess: () => done(dialog?.type === 'edit' ? 'Usuario actualizado' : 'Usuario creado'),
   })
   const archive = useMutation({
     mutationFn: (user: SystemUser) => updateUser({ ...user, status: 'archived' }),
-    onSuccess: done,
+    onSuccess: () => done('Usuario archivado'),
   })
 
   const manageAll = can(me?.role, 'users.manageAdmins')
@@ -73,7 +76,7 @@ export function UsersPage() {
       {isError ? (
         <Alert>No se pudieron cargar los usuarios.</Alert>
       ) : isPending ? (
-        <p className="text-muted">Cargando...</p>
+        <Loading />
       ) : (
         <DataTable
           title={manageAll ? 'Todas las cuentas' : 'Usuarios'}

@@ -1,15 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Alert } from '@/components/atoms/Alert'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { FileButton } from '@/components/atoms/FileButton'
 import { Icon } from '@/components/atoms/Icon'
+import { Loading } from '@/components/molecules/Loading'
 import { Segmented } from '@/components/molecules/Segmented'
 import { appConfig } from '@/config/app'
 import { roles } from '@/config/permissions'
 import { resizeImage } from '@/lib/resizeImage'
+import { toast } from '@/lib/toast'
+import { useIsDesktop } from '@/lib/useIsDesktop'
 import { useAuth } from '@/modules/auth/useAuth'
 import { PasswordForm } from '../PasswordForm'
 import { getProfile, saveAccount, saveProfile } from '../profileApi'
@@ -21,7 +24,11 @@ type Tab = 'info' | 'security' | 'social'
 
 export function ProfilePage() {
   const { user, updateUser } = useAuth()
-  const [tab, setTab] = useState<Tab>('info')
+  const isDesktop = useIsDesktop()
+  // La pestaña va en la dirección para poder enlazarla (p. ej. "Cambiar contraseña").
+  const [params, setParams] = useSearchParams()
+  const tab = (['security', 'social'].includes(params.get('tab') ?? '') ? params.get('tab') : 'info') as Tab
+  const setTab = (next: Tab) => setParams(next === 'info' ? {} : { tab: next }, { replace: true })
   const client = useQueryClient()
   const id = user?.id ?? ''
   const { data: profile = emptyProfile, isPending, isError } = useQuery({ queryKey: ['profile', id], queryFn: () => getProfile(id) })
@@ -31,17 +38,20 @@ export function ProfilePage() {
     mutationFn: async ({ kind, file }: { kind: 'photo' | 'cover'; file: File }) => {
       if (kind === 'cover') {
         await saveProfile(id, { cover: await resizeImage(file, 1200, 360) })
-        return refresh()
+        await refresh()
+        return
       }
       const photo = await resizeImage(file, 320, 320)
       await saveAccount(id, { photo })
       updateUser({ photo })
     },
+    onSuccess: () => toast.success('Imagen guardada'),
+    onError: () => toast.error('No se pudo guardar la imagen'),
   })
 
   if (!user) return null
   if (isError) return <Alert>No se pudo cargar tu perfil.</Alert>
-  if (isPending) return <p className="text-muted">Cargando...</p>
+  if (isPending) return <Loading />
 
   const { name, nick, city, document, phone } = { ...profile, name: user.name }
   const { whatsapp, facebook, linkedin, tiktok, instagram, youtube, website } = profile
@@ -59,12 +69,12 @@ export function ProfilePage() {
             </p>
           )}
           <FileButton className="absolute top-3 right-3" onFile={(file) => images.mutate({ kind: 'cover', file })}>
-            <Icon name="camera" /> Editar portada
+            <Icon name="camera" /> <span className="sr-only md:not-sr-only">Editar portada</span>
           </FileButton>
         </div>
 
         <div className="grid gap-4 px-6 pb-5 md:grid-cols-[1fr_auto_1fr]">
-          <div className="order-2 space-y-1 text-center text-sm md:order-1 md:pt-4 md:text-left">
+          <div className="order-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm md:order-1 md:block md:space-y-1 md:pt-4 md:text-left">
             {city && (
               <p className="flex items-center justify-center gap-2 md:justify-start">
                 <Icon name="pin" /> {city}
@@ -88,26 +98,28 @@ export function ProfilePage() {
               <Badge>{roles[user.role]}</Badge>
             </p>
             {since && <p className="text-sm text-muted">Miembro desde: {since}</p>}
-            {images.isError && <Alert>No se pudo guardar la imagen.</Alert>}
           </div>
 
           <div className="order-3 flex flex-col items-center gap-3 md:items-end md:pt-4">
             <SocialLinks profile={profile} />
-            <Button variant="secondary" className="gap-2" onClick={() => setTab('social')}>
-              <Icon name="share" /> Editar redes
-            </Button>
+            {isDesktop && (
+              <Button variant="secondary" className="gap-2" onClick={() => setTab('social')}>
+                <Icon name="share" /> Editar redes
+              </Button>
+            )}
           </div>
         </div>
       </section>
 
       <Segmented<Tab>
         label="Secciones del perfil"
+        stacked
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'info', label: 'Información general', icon: 'user' },
-          { value: 'security', label: 'Seguridad y claves', icon: 'key' },
-          { value: 'social', label: 'Redes y contacto', icon: 'share' },
+          { value: 'info', label: isDesktop ? 'Información general' : 'General', icon: 'user' },
+          { value: 'security', label: isDesktop ? 'Seguridad y claves' : 'Seguridad', icon: 'key' },
+          { value: 'social', label: isDesktop ? 'Redes y contacto' : 'Redes', icon: 'share' },
         ]}
       />
 
@@ -130,6 +142,7 @@ export function ProfilePage() {
             await saveProfile(id, extras)
             updateUser({ name })
             await refresh()
+            toast.success('Perfil guardado')
           }}
         />
       )}
@@ -152,6 +165,7 @@ export function ProfilePage() {
           onSave={async (data) => {
             await saveProfile(id, data)
             await refresh()
+            toast.success('Redes guardadas')
           }}
         />
       )}

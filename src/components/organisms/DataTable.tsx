@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/atoms/IconButton'
+import { EmptyState } from '@/components/molecules/EmptyState'
 import { Pagination } from '@/components/molecules/Pagination'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { DataCard } from './DataCard'
@@ -83,7 +84,7 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
       )}
 
       {!visible.length ? (
-        <p className="rounded-card border border-border bg-surface p-8 text-center text-muted">Sin resultados</p>
+        <EmptyState />
       ) : cards ? (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((row) => (

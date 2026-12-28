@@ -11,7 +11,7 @@ export function Sidebar() {
   const items = menu.filter((item) => can(user?.role, item.permission))
 
   return (
-    <aside className="m-3 rounded-card bg-linear-to-b from-primary-light to-primary-hover p-4 text-on-primary shadow-lg md:sticky md:top-3 md:mr-0 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:overflow-y-auto">
+    <aside className="sticky top-3 m-3 mr-0 h-[calc(100vh-1.5rem)] w-60 shrink-0 overflow-y-auto rounded-card bg-linear-to-b from-primary-light to-primary-hover p-4 text-on-primary shadow-lg">
       <Logo light />
       <nav className="mt-5 flex gap-1 overflow-x-auto md:flex-col">
         {items.map((item, i) => (
