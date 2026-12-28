@@ -6,7 +6,7 @@ import { Switch } from '@/components/atoms/Switch'
 import { Dropdown } from '@/components/molecules/Dropdown'
 import { LogoutDialog } from '@/components/organisms/LogoutDialog'
 import { appConfig } from '@/config/app'
-import { menu } from '@/config/menu'
+import { findPage } from '@/config/menu'
 import { roles } from '@/config/permissions'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { useTheme } from '@/lib/useTheme'
@@ -23,8 +23,7 @@ export function Navbar({ onAccount }: { onAccount: () => void }) {
   const [leaving, setLeaving] = useState(false)
   if (!user) return null
 
-  // La entrada del menú con la ruta más larga que coincide da la sección y el título.
-  const current = [...menu].sort((a, b) => b.to.length - a.to.length).find((m) => pathname.startsWith(m.to))
+  const current = findPage(pathname)
 
   if (!isDesktop)
     return (
@@ -48,6 +47,12 @@ export function Navbar({ onAccount }: { onAccount: () => void }) {
         <nav aria-label="Ubicación" className="flex items-center gap-2 text-sm text-muted">
           {current.section}
           <Icon name="next" />
+          {current.parent && (
+            <>
+              {current.parent}
+              <Icon name="next" />
+            </>
+          )}
           <Link to={current.to} className="text-xl font-bold text-text">
             {current.label}
           </Link>

@@ -17,12 +17,18 @@ service cloud.firestore {
       return isSuper() || (isActive() && get(profilePath()).data.role == 'admin');
     }
     function validProfile() {
-      return request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'photo'])
-        && request.resource.data.name is string
+      return request.resource.data.keys().hasOnly(['name', 'firstName', 'lastName', 'secondLastName', 'phone', 'email', 'role', 'status', 'photo'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && validText('firstName', 60) && validText('lastName', 60) && validText('secondLastName', 60)
+        && request.resource.data.get('phone', '').matches('([0-9]{7,15})?')
         && request.resource.data.email is string
         && request.resource.data.role in ['user', 'admin', 'superadmin']
         && request.resource.data.status in ['active', 'inactive', 'archived']
         && validPhoto(request.resource.data.get('photo', ''));
+    }
+    function validPrivate() {
+      return request.resource.data.keys().hasOnly(['document'])
+        && request.resource.data.document.matches('([0-9]{5,10}([- ]?[0-9A-Za-z]{1,3})?)?');
     }
     function validText(key, max) {
       return request.resource.data.get(key, '') is string && request.resource.data.get(key, '').size() <= max;
@@ -31,10 +37,9 @@ service cloud.firestore {
       return validText(key, 200) && request.resource.data.get(key, '').matches('(https://.*)?');
     }
     function validExtras() {
-      return request.resource.data.keys().hasOnly(['nick', 'city', 'document', 'phone', 'cover',
+      return request.resource.data.keys().hasOnly(['nick', 'city', 'cover',
           'whatsapp', 'facebook', 'linkedin', 'tiktok', 'instagram', 'youtube', 'website'])
-        && validText('nick', 80) && validText('city', 80) && validText('document', 80)
-        && validText('phone', 80) && validText('whatsapp', 15)
+        && validText('nick', 80) && validText('city', 80) && validText('whatsapp', 15)
         && validLink('facebook') && validLink('linkedin') && validLink('tiktok')
         && validLink('instagram') && validLink('youtube') && validLink('website')
         && validPhoto(request.resource.data.get('cover', ''));
@@ -42,7 +47,7 @@ service cloud.firestore {
     // Solo imágenes pequeñas generadas por la app (nada de enlaces externos).
     function validPhoto(photo) {
       return photo is string && photo.size() < 300000
-        && (photo == '' || photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
+        && (photo == '' || photo.matches('data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]+'));
     }
 
     match /users/{uid} {
@@ -65,14 +70,29 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && (isSuper() || (isAdmin() && resource.data.role == 'user' && request.resource.data.role == 'user'));
 
-      // Cada persona activa puede cambiar SOLO su nombre y su foto (nunca rol ni estado).
+      // Cada persona activa puede cambiar SOLO su nombre, celular y foto (nunca rol ni estado).
       allow update: if isActive() && request.auth.uid == uid && validProfile()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'firstName', 'lastName', 'secondLastName', 'phone', 'photo']);
+    }
+
+    // Datos sensibles (CI): solo el dueño y el super admin.
+    match /private/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow read: if isSuper();
+      // El admin puede registrar el CI al crear un "user", pero no verlo después.
+      allow create: if validPrivate() && signedIn() && (request.auth.uid == uid || isSuper()
+        || (isAdmin() && getAfter(/databases/$(database)/documents/users/$(uid)).data.role == 'user'));
+      allow update: if validPrivate() && (isSuper() || (isActive() && request.auth.uid == uid));
     }
 
     match /profiles/{uid} {
       allow read: if (isActive() && request.auth.uid == uid) || isAdmin();
       allow create, update: if isActive() && request.auth.uid == uid && validExtras();
+    }
+
+    // Solicitudes de cambio de contraseña: las escribe solo el servidor.
+    match /resets/{uid} {
+      allow read: if isSuper();
     }
 
     // Todo lo que no esté declarado arriba queda bloqueado.

@@ -12,10 +12,13 @@ export interface Option {
   icon?: IconName
 }
 
-interface Props {
+// Una sola opción, o varias con "multiple".
+type Selection =
+  | { multiple?: false; value: string; onChange: (value: string) => void }
+  | { multiple: true; value: string[]; onChange: (value: string[]) => void }
+
+type Props = Selection & {
   options: Option[]
-  value: string
-  onChange: (value: string) => void
   onBlur?: () => void
   /** pill: para filtros. field: para formularios. */
   variant?: 'pill' | 'field'
@@ -33,6 +36,7 @@ interface Props {
 /** Combo global con buscador dentro del desplegable. */
 export function ComboBox({
   options,
+  multiple,
   value,
   onChange,
   onBlur,
@@ -51,7 +55,9 @@ export function ComboBox({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
 
-  const selected = options.find((o) => o.value === value)
+  const chosen: string[] = multiple ? value : [value]
+  const picked = options.filter((o) => chosen.includes(o.value))
+  const summary = picked.length > 2 ? `${picked.length} seleccionados` : picked.map((o) => o.label).join(', ')
   const needle = query.toLowerCase()
   const matches = options.filter((o) => `${o.label} ${o.description ?? ''} ${o.badge ?? ''}`.toLowerCase().includes(needle))
 
@@ -66,7 +72,7 @@ export function ComboBox({
 
   const toggle = () => {
     setQuery('')
-    setActive(Math.max(options.findIndex((o) => o.value === value), 0))
+    setActive(Math.max(options.findIndex((o) => chosen.includes(o.value)), 0))
     setOpen(!open)
   }
 
@@ -76,6 +82,11 @@ export function ComboBox({
   }
 
   const choose = (option: Option) => {
+    if (multiple) {
+      // Marca o desmarca y deja el desplegable abierto.
+      onChange(value.includes(option.value) ? value.filter((v) => v !== option.value) : [...value, option.value])
+      return
+    }
     onChange(option.value)
     close()
   }
@@ -109,7 +120,7 @@ export function ComboBox({
         ref={trigger}
         type="button"
         aria-haspopup="listbox"
-        data-empty={!selected || undefined}
+        data-empty={!picked.length || undefined}
         aria-expanded={open}
         onClick={toggle}
         className={cn(
@@ -119,20 +130,20 @@ export function ComboBox({
           className,
         )}
       >
-        {icon && <Icon name={icon} />}
-        <span className={cn('min-h-5 max-w-52 truncate', !selected && 'text-muted')}>{selected?.label ?? placeholder}</span>
-        <Icon name="chevron" className={cn('ml-auto size-4 shrink-0 transition', open && 'rotate-180')} />
+        {icon && <Icon name={icon} className="size-4 shrink-0 text-primary" />}
+        <span className={cn('min-h-5 max-w-52 truncate', !picked.length && 'text-muted')}>{summary || placeholder}</span>
+        <Icon name="chevron" className={cn('ml-auto size-4 shrink-0 text-primary transition', open && 'rotate-180')} />
       </button>
 
       {open && (
         <div
           ref={panel}
-          className={cn('absolute left-0 z-20 mt-2 rounded-card border border-border bg-surface p-2 shadow-xl', variant === 'pill' ? 'w-80 max-w-[80vw]' : 'w-full')}
+          className={cn('absolute left-0 z-20 mt-2 rounded-card border border-border bg-surface p-2 shadow-xl', variant === 'pill' ? 'w-80 max-w-[80vw] max-sm:w-full' : 'w-full')}
           // Evita que un clic dentro (lista o barra de desplazamiento) quite el foco al buscador.
           onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}
         >
           <div className="relative">
-            <Icon name="search" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+            <Icon name="search" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary" />
             <input
               autoFocus
               role="combobox"
@@ -151,15 +162,15 @@ export function ComboBox({
               className="w-full rounded-control border border-border bg-bg py-2 pr-3 pl-9 text-sm focus:outline-2 focus:outline-primary"
             />
           </div>
-          <ul ref={list} id={listId} role="listbox" className="mt-2 max-h-60 overflow-y-auto">
+          <ul ref={list} id={listId} role="listbox" aria-multiselectable={multiple} className="mt-2 max-h-60 overflow-y-auto">
             {matches.map((option, i) => (
               <li
                 key={option.value}
                 id={`${listId}-${i}`}
                 role="option"
-                aria-selected={option.value === value}
+                aria-selected={chosen.includes(option.value)}
                 title={option.label}
-                className={cn('flex cursor-pointer items-center gap-3 rounded-control px-2 py-2', (i === active || option.value === value) && 'bg-primary-soft')}
+                className={cn('flex cursor-pointer items-center gap-3 rounded-control px-2 py-2', (i === active || chosen.includes(option.value)) && 'bg-primary-soft')}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(option)}
               >
@@ -172,7 +183,7 @@ export function ComboBox({
                   <span className="block truncate text-sm font-bold">{option.label}</span>
                   {option.description && <span className="block truncate text-xs text-muted">{option.description}</span>}
                 </span>
-                {option.value === value && <Icon name="check" className="size-4 shrink-0 text-primary" />}
+                {chosen.includes(option.value) && <Icon name="check" className="size-4 shrink-0 text-primary" />}
               </li>
             ))}
             {!matches.length && <li className="px-3 py-2 text-sm text-muted">Sin resultados</li>}

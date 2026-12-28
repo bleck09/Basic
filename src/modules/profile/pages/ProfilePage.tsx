@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Alert } from '@/components/atoms/Alert'
 import { Avatar } from '@/components/atoms/Avatar'
@@ -8,12 +9,14 @@ import { FileButton } from '@/components/atoms/FileButton'
 import { Icon } from '@/components/atoms/Icon'
 import { Loading } from '@/components/molecules/Loading'
 import { Segmented } from '@/components/molecules/Segmented'
+import { ImageCropper } from '@/components/organisms/ImageCropper'
 import { appConfig } from '@/config/app'
 import { roles } from '@/config/permissions'
-import { resizeImage } from '@/lib/resizeImage'
 import { toast } from '@/lib/toast'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { useAuth } from '@/modules/auth/useAuth'
+import { fullName } from '@/modules/users/person'
+import { getDocument, saveDocument } from '@/modules/users/usersApi'
 import { PasswordForm } from '../PasswordForm'
 import { getProfile, saveAccount, saveProfile } from '../profileApi'
 import { ProfileSection } from '../ProfileSection'
@@ -21,6 +24,7 @@ import { SocialLinks } from '../SocialLinks'
 import { emptyProfile, infoSchema, socialSchema } from '../types'
 
 type Tab = 'info' | 'security' | 'social'
+type ImageKind = 'photo' | 'cover'
 
 export function ProfilePage() {
   const { user, updateUser } = useAuth()
@@ -33,42 +37,51 @@ export function ProfilePage() {
   const id = user?.id ?? ''
   const { data: profile = emptyProfile, isPending, isError } = useQuery({ queryKey: ['profile', id], queryFn: () => getProfile(id) })
   const refresh = () => client.invalidateQueries({ queryKey: ['profile', id] })
+  const mine = useQuery({ queryKey: ['documents', id], queryFn: () => getDocument(id) })
 
+  // La imagen elegida se recorta antes de guardarla.
+  const [cropping, setCropping] = useState<{ kind: ImageKind; file: File } | null>(null)
   const images = useMutation({
-    mutationFn: async ({ kind, file }: { kind: 'photo' | 'cover'; file: File }) => {
+    mutationFn: async ({ kind, data }: { kind: ImageKind; data: string }) => {
       if (kind === 'cover') {
-        await saveProfile(id, { cover: await resizeImage(file, 1200, 360) })
+        await saveProfile(id, { cover: data })
         await refresh()
         return
       }
-      const photo = await resizeImage(file, 320, 320)
-      await saveAccount(id, { photo })
-      updateUser({ photo })
+      await saveAccount(id, { photo: data })
+      updateUser({ photo: data })
     },
     onSuccess: () => toast.success('Imagen guardada'),
     onError: () => toast.error('No se pudo guardar la imagen'),
   })
 
   if (!user) return null
-  if (isError) return <Alert>No se pudo cargar tu perfil.</Alert>
-  if (isPending) return <Loading />
+  if (isError || mine.isError) return <Alert>No se pudo cargar tu perfil.</Alert>
+  if (isPending || mine.isPending) return <Loading />
 
-  const { name, nick, city, document, phone } = { ...profile, name: user.name }
+  const { nick, city } = profile
+  const person = {
+    firstName: user.firstName ?? user.name,
+    lastName: user.lastName ?? '',
+    secondLastName: user.secondLastName ?? '',
+    phone: user.phone ?? '',
+    document: mine.data ?? '',
+  }
   const { whatsapp, facebook, linkedin, tiktok, instagram, youtube, website } = profile
   const since = user.createdAt && new Date(user.createdAt).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <section className="overflow-hidden rounded-card border border-border bg-surface shadow-sm">
-        <div className="relative flex h-48 items-center justify-center bg-linear-to-r from-primary to-accent">
+        <div className="relative flex aspect-4/1 items-center justify-center bg-linear-to-r from-primary to-accent">
           {profile.cover ? (
             <img src={profile.cover} alt="" className="size-full object-cover" />
           ) : (
-            <p className="flex items-center gap-4 text-4xl font-bold text-on-primary">
-              <img src={appConfig.logo} alt="" className="size-16" /> {appConfig.name}
+            <p className="flex items-center gap-2 text-xl font-bold text-on-primary md:gap-4 md:text-4xl">
+              <img src={appConfig.logo} alt="" className="size-8 md:size-16" /> {appConfig.name}
             </p>
           )}
-          <FileButton className="absolute top-3 right-3" onFile={(file) => images.mutate({ kind: 'cover', file })}>
+          <FileButton className="absolute top-2 right-2 md:top-3 md:right-3" onFile={(file) => setCropping({ kind: 'cover', file })}>
             <Icon name="camera" /> <span className="sr-only md:not-sr-only">Editar portada</span>
           </FileButton>
         </div>
@@ -86,9 +99,9 @@ export function ProfilePage() {
           </div>
 
           <div className="order-1 flex flex-col items-center gap-1 text-center md:order-2">
-            <div className="relative -mt-14 rounded-full bg-surface p-1 shadow-lg">
+            <div className="relative -mt-10 rounded-full md:-mt-14 bg-surface p-1 shadow-lg">
               <Avatar src={user.photo} name={user.name} size="lg" />
-              <FileButton round label="Cambiar foto de perfil" className="absolute right-0 bottom-0" onFile={(file) => images.mutate({ kind: 'photo', file })}>
+              <FileButton round label="Cambiar foto de perfil" className="absolute right-0 bottom-0" onFile={(file) => setCropping({ kind: 'photo', file })}>
                 <Icon name="camera" />
               </FileButton>
             </div>
@@ -129,19 +142,23 @@ export function ProfilePage() {
           title="Información personal"
           subtitle={`Correo de la cuenta: ${user.email}`}
           schema={infoSchema}
-          values={{ name, nick, city, document, phone }}
+          values={{ ...person, nick, city }}
           fields={[
-            { name: 'name', label: 'Nombre completo', icon: 'user', required: true, only: 'letters' },
+            { name: 'firstName', label: 'Nombres', icon: 'user', required: true, only: 'letters' },
+            { name: 'lastName', label: 'Primer apellido', icon: 'user', required: true, only: 'letters' },
+            { name: 'secondLastName', label: 'Segundo apellido', icon: 'user', only: 'letters' },
             { name: 'nick', label: 'Apodo', icon: 'card' },
             { name: 'city', label: 'Ciudad', icon: 'pin' },
-            { name: 'document', label: 'Cédula de identidad', icon: 'card', only: 'alphanumeric' },
-            { name: 'phone', label: 'Teléfono', icon: 'phone', only: 'number' },
+            { name: 'document', label: 'CI', icon: 'card', only: 'alphanumeric' },
+            { name: 'phone', label: 'Celular', icon: 'phone', required: true, only: 'number' },
           ]}
-          onSave={async ({ name, ...extras }) => {
-            await saveAccount(id, { name })
-            await saveProfile(id, extras)
-            updateUser({ name })
-            await refresh()
+          onSave={async ({ nick, city, document, ...account }) => {
+            const changes = { ...account, name: fullName(account) }
+            await saveAccount(id, changes)
+            await saveProfile(id, { nick, city })
+            if (document) await saveDocument(id, document)
+            updateUser(changes)
+            await Promise.all([refresh(), client.invalidateQueries({ queryKey: ['documents'] })])
             toast.success('Perfil guardado')
           }}
         />
@@ -170,6 +187,20 @@ export function ProfilePage() {
         />
       )}
       {tab === 'security' && <PasswordForm />}
+
+      {cropping && (
+        <ImageCropper
+          file={cropping.file}
+          width={cropping.kind === 'cover' ? 1200 : 400}
+          height={cropping.kind === 'cover' ? 300 : 400}
+          round={cropping.kind === 'photo'}
+          onClose={() => setCropping(null)}
+          onSave={(data) => {
+            images.mutate({ kind: cropping.kind, data })
+            setCropping(null)
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -145,6 +145,49 @@
   }
 }
 
+/* Ventana emergente: aparece creciendo; en celular sube desde abajo. */
+.modal[open] {
+  animation: pop-in 0.18s ease-out;
+}
+@media (width < 40rem) {
+  .modal-sheet[open] {
+    animation: sheet-up 0.2s ease-out;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+/* Edge añade su propio "ojo" en las contraseñas; ya tenemos el nuestro. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+/* Fila de botones (ButtonGroup). */
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+@media (width < 40rem) {
+  .button-group {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .button-group:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+  .button-group:has(> :nth-child(5)) > :last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+}
+
 /* En un área de texto la etiqueta descansa arriba, no al centro. */
 .field:has(textarea:placeholder-shown:not(:focus)) .field-label {
   top: 1.75rem;

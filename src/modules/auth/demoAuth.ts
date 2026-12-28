@@ -1,3 +1,4 @@
+import { fullName } from '@/modules/users/person'
 import { demoStore } from './demoStore'
 import type { Registration } from './types'
 import type { Session } from './authService'
@@ -25,15 +26,16 @@ export function watch(onChange: (session: Session | null) => void) {
 export function signIn(login: string, password: string, minutes: number): Session {
   const found = demoStore.users.find((u) => (u.id === login || u.email === login) && u.password === password)
   if (!found || found.status !== 'active') throw new Error('Usuario o contraseña incorrectos')
-  const { id, name, email, role, photo } = found
-  const session = { user: { id, name, email, role, photo, createdAt: '2026-09-24T12:00:00' }, expiresAt: Date.now() + minutes * 60_000 }
+  const { id, name, email, role, photo, firstName, lastName, secondLastName, phone } = found
+  const session = { user: { id, name, email, role, photo, firstName, lastName, secondLastName, phone, createdAt: '2026-09-24T12:00:00' }, expiresAt: Date.now() + minutes * 60_000 }
   remember(session)
   return session
 }
 
-export function register({ name, email, password }: Registration) {
+export function register({ email, password, document, ...person }: Registration) {
   if (demoStore.users.some((u) => u.email === email)) throw new Error('Ese correo ya está registrado')
-  demoStore.users.push({ id: email, name, email, password, role: 'user', status: 'active' })
+  demoStore.users.push({ ...person, id: email, name: fullName(person), email, password, role: 'user', status: 'active' })
+  demoStore.documents[email] = document
 }
 
 export function signOut() {

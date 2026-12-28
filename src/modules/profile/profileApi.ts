@@ -17,8 +17,8 @@ export async function saveProfile(id: string, changes: Partial<ProfileData>) {
   await setDoc(doc(firebase().db, 'profiles', id), changes, { merge: true })
 }
 
-/** Lo único que cada persona puede cambiar de su cuenta: nombre y foto. */
-export async function saveAccount(id: string, changes: { name?: string; photo?: string }) {
+/** Lo único que cada persona puede cambiar de su cuenta: nombre, celular y foto. */
+export async function saveAccount(id: string, changes: { name?: string; firstName?: string; lastName?: string; secondLastName?: string; phone?: string; photo?: string }) {
   if (isDemoMode) {
     demoStore.users = demoStore.users.map((u) => (u.id === id ? { ...u, ...changes } : u))
     return

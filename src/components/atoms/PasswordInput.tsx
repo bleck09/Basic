@@ -8,13 +8,13 @@ export function PasswordInput({ className, ...props }: ComponentProps<typeof Inp
   const [visible, setVisible] = useState(false)
   return (
     <div className="relative">
-      <Input {...props} type={visible ? 'text' : 'password'} className={cn('pr-10', className)} />
+      <Input {...props} type={visible ? 'text' : 'password'} className={cn('pr-12', className)} />
       <button
         type="button"
         aria-label={visible ? 'Ocultar contraseña' : 'Ver contraseña'}
         aria-pressed={visible}
         onClick={() => setVisible(!visible)}
-        className="absolute top-1/2 right-3 -translate-y-1/2 text-muted hover:text-primary"
+        className="absolute top-1/2 right-[calc(1rem+1px)] flex -translate-y-1/2 text-primary hover:text-primary-hover"
       >
         <Icon name={visible ? 'eyeOff' : 'eye'} />
       </button>

@@ -1,15 +1,15 @@
 import { z } from 'zod'
+import { optionalDocument, personShape } from '@/modules/users/person'
 
 const text = z.string().trim().max(80, 'Máximo 80 caracteres')
 // Solo https: evita enlaces peligrosos como "javascript:".
 const link = z.string().trim().max(200, 'Enlace demasiado largo').regex(/^(https:\/\/\S+)?$/, 'Debe empezar con https://')
 
 export const infoSchema = z.object({
-  name: z.string().trim().min(3, 'Mínimo 3 caracteres').max(80, 'Máximo 80 caracteres'),
+  ...personShape,
+  document: optionalDocument,
   nick: text,
   city: text,
-  document: text,
-  phone: text,
 })
 
 export const socialSchema = z.object({
@@ -22,10 +22,10 @@ export const socialSchema = z.object({
   website: link,
 })
 
-/** Datos extra del perfil (colección "profiles"). El nombre y la foto viven en "users". */
-export type ProfileData = Omit<z.infer<typeof infoSchema>, 'name'> & z.infer<typeof socialSchema> & { cover: string }
+/** Datos extra del perfil (colección "profiles"). Nombre, celular y foto viven en "users"; el CI en "private". */
+export type ProfileData = Pick<z.infer<typeof infoSchema>, 'nick' | 'city'> & z.infer<typeof socialSchema> & { cover: string }
 
 export const emptyProfile: ProfileData = {
-  nick: '', city: '', document: '', phone: '', cover: '',
+  nick: '', city: '', cover: '',
   whatsapp: '', facebook: '', linkedin: '', tiktok: '', instagram: '', youtube: '', website: '',
 }

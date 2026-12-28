@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isDemoMode } from '@/lib/firebase'
+import { personShape, requiredDocument } from '@/modules/users/person'
 
 // En modo demo se permite "admin" como usuario y claves cortas.
 const login = isDemoMode ? z.string().trim().min(1, 'Escribe tu usuario') : z.email('Correo no válido')
@@ -9,7 +10,8 @@ export const loginSchema = z.object({ email: login, password: z.string().min(1, 
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(3, 'Mínimo 3 caracteres'),
+    ...personShape,
+    document: requiredDocument,
     email: z.email('Correo no válido'),
     password: newPassword,
     confirm: z.string(),

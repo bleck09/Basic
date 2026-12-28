@@ -10,9 +10,10 @@ import {
   updatePassword,
   type User as Account,
 } from 'firebase/auth'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc, writeBatch } from 'firebase/firestore'
 import { appConfig } from '@/config/app'
 import { firebase, isDemoMode, isFirebaseConfigured } from '@/lib/firebase'
+import { fullName } from '@/modules/users/person'
 import * as demo from './demoAuth'
 import type { Registration, User } from './types'
 
@@ -27,8 +28,8 @@ async function loadSession(account: Account): Promise<Session | null> {
   if (!(expiresAt > Date.now())) return null
   const profile = (await getDoc(doc(firebase().db, 'users', account.uid))).data()
   if (profile?.status !== 'active') return null
-  const { name, email, role, photo } = profile
-  return { user: { id: account.uid, name, email, role, photo, createdAt: account.metadata.creationTime }, expiresAt }
+  const { name, email, role, photo, firstName, lastName, secondLastName, phone } = profile
+  return { user: { id: account.uid, name, email, role, photo, firstName, lastName, secondLastName, phone, createdAt: account.metadata.creationTime }, expiresAt }
 }
 
 export async function signOut() {
@@ -70,7 +71,21 @@ export async function register(data: Registration) {
     throw new Error(error.code === 'auth/email-already-in-use' ? 'Ese correo ya está registrado' : 'No se pudo crear la cuenta')
   })
   try {
-    await setDoc(doc(creatorDb, 'users', user.uid), { name: data.name, email: user.email, role: 'user', status: 'active' })
+    const { firstName, lastName, secondLastName, phone } = data
+    // Todo o nada: la cuenta y el CI (que va aparte, protegido).
+    const batch = writeBatch(creatorDb)
+    batch.set(doc(creatorDb, 'users', user.uid), {
+      name: fullName(data),
+      firstName,
+      lastName,
+      secondLastName,
+      phone,
+      email: user.email,
+      role: 'user',
+      status: 'active',
+    })
+    batch.set(doc(creatorDb, 'private', user.uid), { document: data.document })
+    await batch.commit()
   } catch {
     await deleteUser(user)
     throw new Error('No se pudo crear la cuenta')

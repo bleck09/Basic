@@ -1,3 +1,4 @@
+import { ButtonGroup } from '@/components/atoms/ButtonGroup'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm, type FieldValues } from 'react-hook-form'
@@ -61,7 +62,7 @@ export function ProfileSection<T extends FieldValues>({ title, subtitle, schema,
         </div>
         {errors.root && <Alert>{errors.root.message}</Alert>}
         {editing && (
-          <div className="flex justify-end gap-2">
+          <ButtonGroup end>
             <Button
               variant="secondary"
               onClick={() => {
@@ -74,7 +75,7 @@ export function ProfileSection<T extends FieldValues>({ title, subtitle, schema,
             <Button type="submit" disabled={isSubmitting}>
               Guardar cambios
             </Button>
-          </div>
+          </ButtonGroup>
         )}
       </form>
     </Card>

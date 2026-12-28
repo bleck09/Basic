@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/atoms/IconButton'
 import { EmptyState } from '@/components/molecules/EmptyState'
+import { ExportButtons } from '@/components/molecules/ExportButtons'
 import { Pagination } from '@/components/molecules/Pagination'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { DataCard } from './DataCard'
+import { DataList } from './DataList'
 import type { CardInfo, Column, RowAction } from './dataTypes'
 import { FilterBar, type View } from './FilterBar'
 
@@ -16,23 +18,28 @@ interface Props<T> {
   /** Si se indica, se puede ver en tarjetas y la tabla muestra miniatura. */
   card?: (row: T) => CardInfo
   cardHeader?: string
+  /** En celular: lista compacta o tarjetas grandes (para cosas con imagen). */
+  mobile?: 'list' | 'cards'
   actions?: (row: T) => RowAction[]
   /** Pestañas con contador, p. ej. Activos / Inactivos. */
   tabs?: { label: string; match: (row: T) => boolean }[]
   /** Filtros extra junto al buscador. */
   filters?: ReactNode
   searchPlaceholder?: string
+  /** Si se indica, muestra los botones para exportar lo filtrado. */
+  exportName?: string
 }
 
-export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 'Nombre', actions, tabs, filters, searchPlaceholder }: Props<T>) {
+export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 'Nombre', mobile = 'list', actions, tabs, filters, searchPlaceholder, exportName }: Props<T>) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(6)
   const [view, setView] = useState<View>(() => (localStorage.getItem('table-view') === 'table' ? 'table' : 'cards'))
   const isDesktop = useIsDesktop()
-  // En celular siempre tarjetas; en escritorio elige la persona.
-  const cards = !!card && (!isDesktop || view === 'cards')
+  // En celular lo decide la pantalla; en escritorio elige la persona.
+  const list = !!card && !isDesktop && mobile === 'list'
+  const cards = !!card && !list && (!isDesktop || view === 'cards')
 
   const needle = query.toLowerCase()
   const searchable = (row: T) => {
@@ -67,12 +74,23 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
             value: tab,
             onChange: resetting(setTab),
             options: [
-              { value: 'all', label: `Todos (${rows.length})` },
-              ...tabs.map((t) => ({ value: t.label, label: `${t.label} (${rows.filter(t.match).length})` })),
+              { value: 'all', label: 'Todos', count: rows.length },
+              ...tabs.map((t) => ({ value: t.label, label: t.label, count: rows.filter(t.match).length })),
             ],
           }
         }
         view={card && { value: view, onChange: changeView }}
+        actions={
+          exportName && (
+            <ExportButtons
+              data={() => ({
+                title: exportName,
+                headers: [...(card ? [cardHeader] : []), ...columns.map((c) => c.header)],
+                rows: filtered.map((row) => [...(card ? [card(row).title] : []), ...columns.map((c) => c.value(row))]),
+              })}
+            />
+          )
+        }
       >
         {filters}
       </FilterBar>
@@ -85,6 +103,8 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
 
       {!visible.length ? (
         <EmptyState />
+      ) : list ? (
+        <DataList rows={visible.map((row) => ({ key: rowKey(row), info: card(row), actions: actions?.(row) ?? [] }))} />
       ) : cards ? (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((row) => (

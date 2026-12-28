@@ -3,6 +3,7 @@ import { StatusPage } from '@/components/organisms/StatusPage'
 import { AuthLayout } from '@/components/templates/AuthLayout'
 import { DashboardLayout } from '@/components/templates/DashboardLayout'
 import { PublicLayout } from '@/components/templates/PublicLayout'
+import { appConfig } from '@/config/app'
 import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { RecoverPage } from '@/modules/auth/pages/RecoverPage'
 import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
@@ -11,6 +12,8 @@ import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
 import { LandingPage } from '@/modules/landing/pages/LandingPage'
 import { ProfilePage } from '@/modules/profile/pages/ProfilePage'
 import { RolesPage } from '@/modules/roles/pages/RolesPage'
+import { ResetsPage } from '@/modules/recovery/ResetsPage'
+import { exampleRoutes } from '@/modules/examples/routes'
 import { usersRoutes } from '@/modules/users/routes'
 import { RequireAuth, RequirePermission } from './guards'
 
@@ -32,7 +35,8 @@ export const router = createBrowserRouter([
         children: [
           { path: '/login', element: <LoginPage /> },
           { path: '/registro', element: <RegisterPage /> },
-          { path: '/recuperar', element: <RecoverPage /> },
+          // Se activa con appConfig.passwordRecovery
+          ...(appConfig.passwordRecovery ? [{ path: '/recuperar', element: <RecoverPage /> }] : []),
         ],
       },
       {
@@ -46,7 +50,9 @@ export const router = createBrowserRouter([
               { path: 'perfil', element: <ProfilePage /> },
               { element: <RequirePermission permission="catalog.view" />, children: [{ path: 'ui', element: <CatalogPage /> }] },
               { element: <RequirePermission permission="roles.view" />, children: [{ path: 'roles', element: <RolesPage /> }] },
+              { element: <RequirePermission permission="resets.manage" />, children: [{ path: 'solicitudes', element: <ResetsPage /> }] },
               usersRoutes,
+              exampleRoutes,
               {
                 path: '*',
                 element: <StatusPage code="404" title="Página no encontrada" message="Esa sección del panel no existe." backTo="/app" backLabel="Volver al panel" />,

@@ -4,7 +4,6 @@ import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Icon, type IconName } from '@/components/atoms/Icon'
 import { Switch } from '@/components/atoms/Switch'
-import type { MenuItem } from '@/config/menu'
 import { roles } from '@/config/permissions'
 import { useTheme } from '@/lib/useTheme'
 import { useAuth } from '@/modules/auth/useAuth'
@@ -30,8 +29,8 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 )
 
-/** Cuenta y preferencias en celular. "more" son las pantallas que no caben en la barra. */
-export function AccountSheet({ more, onClose }: { more: MenuItem[]; onClose: () => void }) {
+/** Cuenta y preferencias en celular (se abre desde la foto). */
+export function AccountSheet({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
   const { dark, setDark } = useTheme()
   const [leaving, setLeaving] = useState(false)
@@ -40,22 +39,22 @@ export function AccountSheet({ more, onClose }: { more: MenuItem[]; onClose: () 
 
   return (
     <BottomSheet label="Mi cuenta" onClose={onClose}>
-      <div className="flex items-center gap-3">
-        <Avatar src={user.photo} name={user.name} />
-        <div className="min-w-0">
-          <p className="truncate font-bold">{user.name}</p>
-          <p className="truncate text-sm text-muted">{user.email}</p>
-          <Badge>{roles[user.role]}</Badge>
+      {/* Tarjeta de la persona: foto, nombre con correo y rol a la derecha. */}
+      <div className="relative flex items-center gap-3 overflow-hidden rounded-card bg-linear-to-r from-primary to-accent p-4 text-on-primary shadow-lg">
+        <span aria-hidden className="absolute -right-6 -bottom-10 size-28 rounded-full bg-on-primary/15" />
+        <span className="shrink-0 rounded-full bg-surface p-0.5">
+          <Avatar src={user.photo} name={user.name} />
+        </span>
+        <div className="relative min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate font-bold">{user.name}</p>
+            <span className="shrink-0">
+              <Badge solid>{roles[user.role]}</Badge>
+            </span>
+          </div>
+          <p className="truncate text-xs opacity-90">{user.email}</p>
         </div>
       </div>
-
-      {more.length > 0 && (
-        <Section title="Más">
-          {more.map((item) => (
-            <RowLink key={item.to} to={item.to} icon={item.icon} label={item.label} onClick={onClose} />
-          ))}
-        </Section>
-      )}
 
       <Section title="Preferencias">
         <div className={row}>

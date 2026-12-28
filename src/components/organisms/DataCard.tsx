@@ -16,7 +16,7 @@ export function DataCard({ info, actions }: { info: CardInfo; actions: RowAction
 
   return (
     <li className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
-      <div className={cn('relative h-40 overflow-hidden bg-linear-to-br text-on-primary', coverFor(info.title))}>
+      <div className={cn('relative h-40 overflow-hidden bg-linear-to-br text-on-primary', !info.image && 'max-sm:h-24', coverFor(info.title))}>
         {info.image ? (
           <>
             <img src={info.image} alt="" className="size-full object-cover" />
@@ -44,7 +44,7 @@ export function DataCard({ info, actions }: { info: CardInfo; actions: RowAction
           </dl>
         )}
         {info.details?.map((d) => (
-          <p key={d.text} className="flex items-center gap-2 text-sm break-all text-muted">
+          <p key={d.text} className="flex items-center gap-2 text-sm wrap-anywhere text-muted">
             <Icon name={d.icon} className="size-4 shrink-0 text-primary" />
             {d.text}
           </p>

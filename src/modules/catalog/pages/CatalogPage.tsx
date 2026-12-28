@@ -1,3 +1,4 @@
+import { ButtonGroup } from '@/components/atoms/ButtonGroup'
 import { useState } from 'react'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
@@ -19,18 +20,19 @@ import { RadioGroup } from '@/components/molecules/RadioGroup'
 
 export function CatalogPage() {
   const [city, setCity] = useState('')
+  const [cities, setCities] = useState<string[]>([])
   const [date, setDate] = useState('')
   const [range, setRange] = useState<DateRange>({ from: '', to: '' })
   return (
     <div className="space-y-4">
       <HeroBanner label="Biblioteca" value="UI" caption="Componentes" />
       <Card title="Botones">
-        <div className="flex flex-wrap gap-2">
+        <ButtonGroup>
           <Button>Primario</Button>
           <Button variant="secondary">Secundario</Button>
           <Button variant="danger">Peligro</Button>
           <Button disabled>Deshabilitado</Button>
-        </div>
+        </ButtonGroup>
       </Card>
       <Card title="Texto y combo">
         <FormField label="Caja de texto">{(field) => <Input {...field} />}</FormField>
@@ -49,6 +51,21 @@ export function CatalogPage() {
             />
           )}
         </FormField>
+        <FormField label="Varias sedes">
+          {(field) => (
+            <ComboBox
+              {...field}
+              multiple
+              options={[
+                { value: 'pe', label: 'Lima', badge: 'PE' },
+                { value: 'bo', label: 'Cochabamba', badge: 'BO' },
+                { value: 'ar', label: 'Córdoba', badge: 'AR' },
+              ]}
+              value={cities}
+              onChange={setCities}
+            />
+          )}
+        </FormField>
       </Card>
       <Card title="Campos">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -64,12 +81,12 @@ export function CatalogPage() {
         <FormField label="Observaciones">{(field) => <Textarea {...field} maxLength={200} />}</FormField>
       </Card>
       <Card title="Avisos">
-        <div className="flex flex-wrap gap-2">
+        <ButtonGroup>
           <Button onClick={() => toast.success('Guardado')}>Aviso de éxito</Button>
           <Button variant="danger" onClick={() => toast.error('No se pudo guardar')}>
             Aviso de error
           </Button>
-        </div>
+        </ButtonGroup>
       </Card>
       <Card title="Cargando y vacío">
         <div className="grid gap-4 sm:grid-cols-2">

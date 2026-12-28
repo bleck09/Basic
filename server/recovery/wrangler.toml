@@ -1,0 +1,9 @@
+name = "basic-recuperacion"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# La clave pública de Firebase (la misma de .env.local).
+API_KEY = ""
+# Direcciones de tu sistema, separadas por comas y sin barra final.
+ALLOWED_ORIGINS = "http://localhost:5173"

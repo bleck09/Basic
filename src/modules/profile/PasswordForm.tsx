@@ -1,3 +1,4 @@
+import { ButtonGroup } from '@/components/atoms/ButtonGroup'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -48,9 +49,11 @@ export function PasswordForm() {
           </FormField>
         ))}
         {errors.root && <Alert>{errors.root.message}</Alert>}
-        <Button type="submit" disabled={isSubmitting}>
-          Cambiar contraseña
-        </Button>
+        <ButtonGroup end>
+          <Button type="submit" disabled={isSubmitting}>
+            Cambiar contraseña
+          </Button>
+        </ButtonGroup>
       </form>
     </Card>
   )

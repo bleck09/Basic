@@ -14,6 +14,12 @@ export interface CardInfo {
   image?: string
   title: string
   code?: string
+  /** Para la lista del celular: segunda línea, dato a la derecha y etiqueta. */
+  subtitle?: string
+  /** Icono en vez de foto o iniciales (ventas, pedidos...). */
+  icon?: IconName
+  value?: string
+  badge?: ReactNode
   /** Etiquetas sobre la portada. */
   tags?: ReactNode[]
   stats?: { icon: IconName; label: string; value: string }[]

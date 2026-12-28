@@ -29,7 +29,7 @@ export function FormField({ label, error, icon, required, children }: Props) {
           {label}
           {required && <span className="text-danger"> *</span>}
         </label>
-        {icon && <Icon name={icon} className="pointer-events-none absolute top-[calc(50%+0.25rem)] left-3 size-4 -translate-y-1/2 text-muted" />}
+        {icon && <Icon name={icon} className="pointer-events-none absolute top-[calc(50%+0.25rem)] left-3 z-10 size-4 -translate-y-1/2 text-primary" />}
         {children({ id, 'aria-invalid': !!error, 'aria-describedby': error ? errorId : undefined, className: cn('py-3', icon && 'pl-9'), placeholder: ' ' })}
       </div>
       {error && (
