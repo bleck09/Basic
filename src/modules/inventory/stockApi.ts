@@ -26,6 +26,8 @@ interface Writer {
   set(ref: DocumentReference, data: DocumentData, options: SetOptions): unknown
 }
 
+export const stockRef = (id: string) => doc(table(), id)
+
 /** Suma (sign 1) o resta (sign -1) las líneas, junto con la venta o compra que las origina. */
 export function moveStock(writer: Writer, lines: StockLine[], sign: 1 | -1) {
   for (const l of lines) if (l.productId) writer.set(doc(table(), l.productId), { qty: increment(sign * l.quantity) }, { merge: true })

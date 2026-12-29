@@ -14,7 +14,7 @@ import { shortDate, today } from '@/lib/dates'
 import { money } from '@/lib/money'
 import { toast } from '@/lib/toast'
 import { listSales, voidSale } from '../salesApi'
-import { totals, type Sale } from '../types'
+import { rebate, totals, type Sale } from '../types'
 
 const items = (sale: Sale) => sale.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(', ')
 
@@ -37,6 +37,7 @@ const card = (sale: Sale): CardInfo => ({
   ],
   details: [
     { icon: 'cart', text: items(sale) },
+    ...(rebate(sale) > 0 ? [{ icon: 'tag' as const, text: `Rebaja ${money(rebate(sale))}` }] : []),
     { icon: 'calendar', text: `${shortDate(sale.date)} · ${sale.payment}` },
   ],
 })
@@ -81,6 +82,7 @@ export function SalesPage() {
             { header: 'Cliente', value: (s) => s.customer },
             { header: 'Productos', value: items },
             { header: 'Pago', value: (s) => s.payment },
+            { header: 'Rebaja', value: (s) => (rebate(s) > 0 ? money(rebate(s)) : '—') },
             { header: 'Total', value: (s) => money(s.total) },
             { header: 'Estado', value: (s) => (s.voided ? 'Anulada' : 'Cobrada') },
           ]}

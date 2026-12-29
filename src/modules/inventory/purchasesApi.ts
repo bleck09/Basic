@@ -30,6 +30,25 @@ export async function addPurchase(purchase: Omit<Purchase, 'id' | 'createdAt' | 
   await batch.commit().catch(fail)
 }
 
+/** Corrige una compra: guarda la nueva y anula la anterior, todo junto. */
+export async function replacePurchase(id: string, purchase: Omit<Purchase, 'id' | 'createdAt' | 'voided'>) {
+  if (isDemoMode) {
+    await voidPurchase(id)
+    await addPurchase(purchase)
+    return
+  }
+  await runTransaction(firebase().db, async (tx) => {
+    const ref = doc(table(), id)
+    const found = (await tx.get(ref)).data() as Purchase | undefined
+    if (!found || found.voided) return
+    tx.update(ref, { voided: true })
+    moveStock(tx, found.lines, -1)
+    // Conserva su lugar en la lista.
+    tx.set(doc(table()), { ...purchase, createdAt: found.createdAt, voided: false })
+    moveStock(tx, purchase.lines, 1)
+  }).catch(fail)
+}
+
 /** Anula la compra y descuenta lo que había entrado. */
 export async function voidPurchase(id: string) {
   if (isDemoMode) {

@@ -13,6 +13,7 @@
   /* Estados (solo para indicar éxito o peligro) */
   --color-success: #15803d;
   --color-danger: #dc2626;
+  --color-warning: #f59e0b;
 
   /* ===== Todo lo demás se calcula solo ===== */
   --color-surface: #ffffff;

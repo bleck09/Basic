@@ -40,7 +40,7 @@ export function TopRanking({ items }: { items: RankingItem[] }) {
                 {i + 1}
               </span>
             </span>
-            <span className="mt-2 w-full truncate text-sm font-bold">{item.name}</span>
+            <span className="mt-2 line-clamp-2 w-full text-sm font-bold">{item.name}</span>
             <span className="text-xs text-muted">{item.detail}</span>
             <span className="text-sm font-bold">{item.value}</span>
           </li>

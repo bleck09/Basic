@@ -1,8 +1,14 @@
+import { appConfig } from '@/config/app'
+
 export interface StockLine {
   productId?: string
   name: string
   unit?: string
   quantity: number
+  /** Solo en compras: precio por kg, lo pagado por ese corte y lo que costaba antes de la rebaja. */
+  price?: number
+  total?: number
+  list?: number
 }
 
 export interface Purchase {
@@ -29,3 +35,17 @@ export interface Supplier {
 export type Stock = Record<string, number>
 
 export const amount = (value: number) => Number(value.toFixed(3))
+
+export const stockLevel = (left: number) => (left <= 0 ? 'out' : left <= appConfig.lowStock ? 'low' : 'ok')
+
+export const stockText = (left: number, unit: string) => (left <= 0 ? 'Agotado' : `Quedan ${amount(left)} ${unit}`)
+
+/** El primer corte de la venta que no alcanza, con lo que queda de él. */
+export function shortage(lines: StockLine[], stock: Stock) {
+  const asked: Record<string, number> = {}
+  for (const l of lines) if (l.productId) asked[l.productId] = (asked[l.productId] ?? 0) + l.quantity
+  const short = lines.find((l) => l.productId && amount(asked[l.productId]) > amount(stock[l.productId] ?? 0))
+  if (!short) return null
+  const left = amount(stock[short.productId!] ?? 0)
+  return `No alcanza ${short.name}: ${left > 0 ? `quedan ${left} ${short.unit ?? ''}` : 'está agotado'}`
+}

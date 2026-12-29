@@ -31,7 +31,7 @@ const columns: Column<Product>[] = [
 const card = (p: Product): CardInfo => ({
   image: p.picture,
   title: p.name,
-  subtitle: p.wholesale ? `Mayor: ${money(p.wholesale)} desde ${p.wholesaleFrom} ${p.unit}` : p.category,
+  subtitle: p.wholesale ? `${p.category} · Mayor ${money(p.wholesale)} desde ${p.wholesaleFrom} ${p.unit}` : p.category,
   value: price(p.retail, p.unit),
   badge: p.active ? undefined : <Badge tone="danger">Agotado</Badge>,
   tags: p.active ? undefined : [<Badge key="agotado" tone="danger">Agotado</Badge>],

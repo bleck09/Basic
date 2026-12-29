@@ -2,14 +2,14 @@
 import type { jsPDF } from 'jspdf'
 import { appConfig } from '@/config/app'
 
-/** El logo convertido a PNG (el PDF no admite SVG), con su proporción. */
-async function logoImage() {
+/** Un logo convertido a PNG (el PDF no admite SVG ni WebP), con su proporción. */
+async function logoImage(src: string) {
   const image = new Image()
-  image.src = appConfig.logo
+  image.src = src
   await image.decode()
   const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = Math.round((512 * (image.naturalHeight || 1)) / (image.naturalWidth || 1))
+  canvas.width = 600
+  canvas.height = Math.round((600 * (image.naturalHeight || 1)) / (image.naturalWidth || 1))
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
   return { data: canvas.toDataURL('image/png'), ratio: canvas.height / canvas.width }
 }
@@ -29,15 +29,19 @@ export function themeColor() {
 
 /** Crea el documento (las librerías se descargan solo al usarlas). */
 export async function createPdf(options: { orientation?: 'portrait' | 'landscape'; format?: 'a4' | 'a5' } = {}) {
-  const [{ jsPDF, GState }, { default: autoTable }, logo] = await Promise.all([import('jspdf'), import('jspdf-autotable'), logoImage()])
+  const [{ jsPDF, GState }, { default: autoTable }, logo, fullLogo] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+    logoImage(appConfig.logo),
+    logoImage(appConfig.fullLogoLight),
+  ])
   const pdf = new jsPDF({ ...options, compress: true })
   const width = pdf.internal.pageSize.getWidth()
 
-  // Encabezado: logo y empresa.
-  pdf.addImage(logo.data, 'PNG', 14, 10, 14, 14 * logo.ratio, 'logo', 'FAST')
-  pdf.setFontSize(14).setFont('helvetica', 'bold').text(appConfig.name, 32, 16)
+  // Encabezado: el logo completo (ya trae el nombre) y los datos de la empresa.
+  pdf.addImage(fullLogo.data, 'PNG', 14, 6, 46, 46 * fullLogo.ratio, 'full', 'FAST')
   pdf.setFontSize(9).setFont('helvetica', 'normal').setTextColor(110)
-  pdf.text(`${appConfig.company.address} · Tel. ${appConfig.company.phone}`, 32, 22)
+  pdf.text(`${appConfig.company.address} · Tel. ${appConfig.company.phone}`, 14, 28)
   pdf.setTextColor(0)
 
   /** Se llama al final, para que la marca quede en todas las páginas. */

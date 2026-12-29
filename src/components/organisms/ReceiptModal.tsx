@@ -5,7 +5,7 @@ import { Icon } from '@/components/atoms/Icon'
 import { appConfig } from '@/config/app'
 import { shortDate } from '@/lib/dates'
 import { money } from '@/lib/money'
-import { canShareReceipt, downloadReceipt, paymentRows, printReceipt, receiptTotal, shareReceipt, type Receipt } from '@/lib/receipt'
+import { amountDue, canShareReceipt, downloadReceipt, paymentRows, printReceipt, receiptTotal, shareReceipt, type Receipt } from '@/lib/receipt'
 import { toast } from '@/lib/toast'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { Modal } from './Modal'
@@ -51,8 +51,8 @@ export function ReceiptModal({ receipt, onClose }: { receipt: Receipt; onClose: 
           <dd className="text-right">{receipt.payment}</dd>
         </dl>
         <ul className="space-y-1 border-y border-dashed border-border py-3">
-          {receipt.lines.map((line) => (
-            <li key={line.name} className="flex justify-between gap-3">
+          {receipt.lines.map((line, i) => (
+            <li key={i} className="flex justify-between gap-3">
               <span>
                 {line.quantity} {line.unit} × {line.name}
               </span>
@@ -60,9 +60,15 @@ export function ReceiptModal({ receipt, onClose }: { receipt: Receipt; onClose: 
             </li>
           ))}
         </ul>
+        {!!receipt.discount && (
+          <p className="flex justify-between">
+            <span className="text-muted">Rebaja</span>
+            <span>− {money(receipt.discount)}</span>
+          </p>
+        )}
         <p className="flex justify-between text-lg font-bold text-primary">
           <span>Total</span>
-          <span>{money(receiptTotal(receipt.lines))}</span>
+          <span>{money(amountDue(receipt))}</span>
         </p>
         {paymentRows(receipt).map(([label, value]) => (
           <p key={label} className="flex justify-between">

@@ -18,6 +18,10 @@ export const appConfig = {
   company: { address: 'Av. Principal 123', phone: '68917169' },
   /** Pide NIT o CI (opcional) al vender; ponlo en false si el negocio no lo usa. */
   askCustomerDocument: true as boolean,
+  /** Con esta cantidad o menos (kg o unidades) un producto avisa que está por acabarse. */
+  lowStock: 5 as number,
+  /** Efectivo que se sugiere dejar en la caja para el día siguiente, en Bs. */
+  cashFloat: 100 as number,
   /** Logo de fondo (marca de agua) en los PDF. */
   watermark: true as boolean,
   /** La sesión se cierra tras este tiempo SIN usar el sistema (5 horas). */

@@ -7,14 +7,18 @@ import { appConfig } from '@/config/app'
 import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { RecoverPage } from '@/modules/auth/pages/RecoverPage'
 import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
+import { CreditsPage } from '@/modules/credits/pages/CreditsPage'
 import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
 import { InventoryPage } from '@/modules/inventory/pages/InventoryPage'
+import { PurchaseFormPage } from '@/modules/inventory/pages/PurchaseFormPage'
 import { PurchasesPage } from '@/modules/inventory/pages/PurchasesPage'
 import { SuppliersPage } from '@/modules/inventory/pages/SuppliersPage'
 import { LandingPage } from '@/modules/landing/pages/LandingPage'
 import { CategoriesPage } from '@/modules/products/pages/CategoriesPage'
 import { ProductsPage } from '@/modules/products/pages/ProductsPage'
 import { ProfilePage } from '@/modules/profile/pages/ProfilePage'
+import { CashPage } from '@/modules/reports/pages/CashPage'
+import { ReportsPage } from '@/modules/reports/pages/ReportsPage'
 import { RolesPage } from '@/modules/roles/pages/RolesPage'
 import { ResetsPage } from '@/modules/recovery/ResetsPage'
 import { SalesPage } from '@/modules/sales/pages/SalesPage'
@@ -58,6 +62,9 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'vender', element: <SellPage /> },
                   { path: 'ventas', element: <SalesPage /> },
+                  { path: 'fiados', element: <CreditsPage /> },
+                  { path: 'caja', element: <CashPage /> },
+                  { path: 'reportes', element: <ReportsPage /> },
                 ],
               },
               {
@@ -65,6 +72,8 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'inventario', element: <InventoryPage /> },
                   { path: 'compras', element: <PurchasesPage /> },
+                  { path: 'compras/nueva', element: <PurchaseFormPage /> },
+                  { path: 'compras/:id/editar', element: <PurchaseFormPage /> },
                   { path: 'proveedores', element: <SuppliersPage /> },
                 ],
               },

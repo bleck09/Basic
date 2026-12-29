@@ -11,6 +11,12 @@ export interface ReceiptLine {
   productId?: string
   /** 'kg' o 'unidad'. */
   unit?: string
+  /** Precio normal, si a este cliente se le cobró menos. */
+  list?: number
+  /** Lo que se cobró por la línea (redondeado); sin él es cantidad × precio. */
+  total?: number
+  /** Lo que se le perdonó en esta línea al cambiar el monto. */
+  off?: number
 }
 
 export interface Receipt {
@@ -23,13 +29,23 @@ export interface Receipt {
   /** NIT o CI del comprador. */
   document?: string
   cash?: number
+  /** En una venta fiada, lo que dejó pagado. */
+  paid?: number
   qr?: number
   change?: number
   lines: ReceiptLine[]
+  /** Rebaja en Bs sobre el total. */
+  discount?: number
 }
 
 /** Datos del cobro que se muestran en pantalla y en el PDF. */
-export function paymentRows({ payment, cash, qr, change }: Receipt): [string, string][] {
+export function paymentRows(receipt: Receipt): [string, string][] {
+  const { payment, cash, qr, change, paid = 0 } = receipt
+  if (payment === 'Fiado')
+    return [
+      ['Pagó ahora', money(paid)],
+      ['Queda debiendo', money(amountDue(receipt) - paid)],
+    ]
   const rows: [string, string][] = []
   if (payment === 'Mixto' && qr) rows.push(['QR', money(qr)])
   if (cash) rows.push(['Efectivo recibido', money(cash)], ['Cambio', money(change ?? 0)])
@@ -37,7 +53,10 @@ export function paymentRows({ payment, cash, qr, change }: Receipt): [string, st
 }
 
 /** Cada línea se redondea a centavos, para que el total cuadre con lo que se ve. */
-export const receiptTotal = (lines: ReceiptLine[]) => lines.reduce((total, line) => total + Math.round(line.quantity * line.price * 100), 0) / 100
+export const receiptTotal = (lines: ReceiptLine[]) => lines.reduce((sum, line) => sum + Math.round((line.total ?? line.quantity * line.price) * 100), 0) / 100
+
+/** Lo que se cobra: la suma de las líneas menos la rebaja. */
+export const amountDue = ({ lines, discount = 0 }: Pick<Receipt, 'lines' | 'discount'>) => Math.round((receiptTotal(lines) - discount) * 100) / 100
 
 async function receiptPdf(receipt: Receipt) {
   const { pdf, autoTable, width, finish } = await createPdf({ format: 'a5' })
@@ -49,7 +68,7 @@ async function receiptPdf(receipt: Receipt) {
     startY: 58,
     head: [['Producto', 'Cant.', 'Precio', 'Subtotal']],
     body: receipt.lines.map((l) => [l.name, `${l.quantity} ${l.unit ?? ''}`, money(l.price), money(receiptTotal([l]))]),
-    foot: [['Total', '', '', money(receiptTotal(receipt.lines))]],
+    foot: [...(receipt.discount ? [['Rebaja', '', '', `- ${money(receipt.discount)}`]] : []), ['Total', '', '', money(amountDue(receipt))]],
     showFoot: 'lastPage',
     headStyles: { fillColor: themeColor() },
     footStyles: { fillColor: themeColor() },

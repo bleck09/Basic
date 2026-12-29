@@ -10,72 +10,214 @@ import { Card } from '@/components/molecules/Card'
 import { EmptyState } from '@/components/molecules/EmptyState'
 import { FormField } from '@/components/molecules/FormField'
 import { Loading } from '@/components/molecules/Loading'
+import { Tabs } from '@/components/molecules/Tabs'
 import { CheckoutModal } from '@/components/organisms/CheckoutModal'
+import { ConfirmDialog } from '@/components/organisms/ConfirmDialog'
+import { Modal } from '@/components/organisms/Modal'
 import { ReceiptModal } from '@/components/organisms/ReceiptModal'
 import { appConfig } from '@/config/app'
 import { cn } from '@/lib/cn'
-import { toISO } from '@/lib/dates'
+import { today } from '@/lib/dates'
 import { money } from '@/lib/money'
 import type { Payment } from '@/lib/payment'
-import { receiptTotal, type Receipt } from '@/lib/receipt'
+import { amountDue, receiptTotal, type Receipt } from '@/lib/receipt'
 import { toast } from '@/lib/toast'
+import { useIsDesktop } from '@/lib/useIsDesktop'
 import { useAuth } from '@/modules/auth/useAuth'
+import { listStock } from '@/modules/inventory/stockApi'
+import { StockTag } from '@/modules/inventory/StockTag'
+import { amount } from '@/modules/inventory/types'
 import { listProducts } from '@/modules/products/productsApi'
+import { ProductFilters } from '@/modules/products/ProductFilters'
+import { ProductTile } from '@/modules/products/ProductTile'
 import type { Product } from '@/modules/products/types'
+import { useProductFilter } from '@/modules/products/useProductFilter'
 import { addSale } from '../salesApi'
 import { lineFor } from '../types'
+import { CreditModal, type Credit } from './CreditModal'
 import { QuantityModal } from './QuantityModal'
+import { useOrders, type Item, type Order } from '../useOrders'
 
 export function SellPage() {
   const { user } = useAuth()
   const client = useQueryClient()
   const { data = [], isPending, isError } = useQuery({ queryKey: ['products'], queryFn: listProducts })
-  // Cantidad elegida de cada producto.
-  const [cart, setCart] = useState<Record<string, number>>({})
-  const [picking, setPicking] = useState<Product | null>(null)
-  const [customer, setCustomer] = useState('')
-  const [document, setDocument] = useState('')
+  const stock = useQuery({ queryKey: ['stock'], queryFn: listStock })
+  const { orders, current, select, add, update, remove } = useOrders(user?.id ?? '')
+  const { items, discount: discountText, customer, document } = current
+  // Tocando un corte se agrega otra línea; tocando una línea de la cuenta se corrige.
+  const [picking, setPicking] = useState<{ product: Product; item?: Item } | null>(null)
+  const [dropping, setDropping] = useState(false)
   const [charging, setCharging] = useState(false)
+  const [crediting, setCrediting] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
+  // En celular la venta no va debajo de los cortes: se abre en una ventana.
+  const isDesktop = useIsDesktop()
+  const [viewing, setViewing] = useState(false)
 
   const available = data.filter((p) => p.active)
-  const chosen = available.filter((p) => cart[p.id])
-  const lines = chosen.map((p) => lineFor(p, cart[p.id]))
-  const total = receiptTotal(lines)
-  const setQuantity = (id: string, quantity: number) => setCart((all) => ({ ...all, [id]: quantity }))
+  const filter = useProductFilter(available)
+  /** Cuánto lleva una cuenta de un corte, sumando sus líneas. */
+  const sumOf = (list: Item[], productId: string) => amount(list.filter((i) => i.productId === productId).reduce((total, i) => total + i.quantity, 0))
+  /** Lo que todavía se puede agregar: el inventario menos lo que ya está en esta cuenta. */
+  const leftOf = (productId: string) => amount((stock.data?.[productId] ?? 0) - sumOf(items, productId))
+  const rowsOf = (list: Item[]) =>
+    list.flatMap((item) => {
+      const product = available.find((p) => p.id === item.productId)
+      return product ? [{ item, product, line: lineFor(product, item.quantity, item.special, sumOf(list, product.id), item.charged) }] : []
+    })
+  const rows = rowsOf(items)
+  const lines = rows.map((r) => r.line)
+  const subtotal = receiptTotal(lines)
+  const discount = Number(discountText) || 0
+  // La rebaja nunca deja la venta en cero.
+  const tooMuch = discount > 0 && discount >= subtotal
+  const total = amountDue({ lines, discount: tooMuch ? 0 : discount })
+  const save = (productId: string, quantity: number, special?: number, charged?: number, key?: number) =>
+    update((o) => ({
+      items: key ? o.items.map((i) => (i.key === key ? { ...i, quantity, special, charged } : i)) : [...o.items, { key: Date.now(), productId, quantity, special, charged }],
+    }))
+  const drop = (key: number) => {
+    if (items.length === 1) setViewing(false)
+    update((o) => ({ items: o.items.filter((i) => i.key !== key) }))
+  }
+  const charge = () => {
+    setViewing(false)
+    setCharging(true)
+  }
+  const credit = () => {
+    setViewing(false)
+    setCrediting(true)
+  }
+  /** Total de cualquiera de las cuentas abiertas, para verlo en su pestaña. */
+  const orderTotal = (o: Order) => receiptTotal(rowsOf(o.items).map((r) => r.line)) - (Number(o.discount) || 0)
 
+  const newSale = () => ({
+    date: today(),
+    // El vendedor es quien inició sesión; no se puede elegir.
+    seller: user?.name ?? '',
+    sellerId: user?.id ?? '',
+    ...(document.trim() && { document: document.trim() }),
+    lines,
+    total,
+    ...(discount > 0 && !tooMuch && { discount }),
+  })
   const sell = useMutation({
-    mutationFn: ({ method, cash, qr, change }: Payment) =>
-      addSale({
-        date: toISO(new Date()),
-        customer: customer.trim() || 'Sin nombre',
-        // El vendedor es quien inició sesión; no se puede elegir.
-        seller: user?.name ?? '',
-        sellerId: user?.id ?? '',
-        payment: method,
-        ...(document.trim() && { document: document.trim() }),
-        cash,
-        qr,
-        change,
-        lines,
-        total,
-      }),
-    onSuccess: (sale) => {
+    mutationFn: (order: ({ payment: Payment } | { credit: Credit }) & { orderId: number }) => {
+      if ('credit' in order) {
+        const { customerId, customer: name, paid, method } = order.credit
+        return addSale({ ...newSale(), customerId, customer: name, payment: 'Fiado', cash: 0, qr: 0, change: 0, paid }, method)
+      }
+      const { method, cash, qr, change } = order.payment
+      return addSale({ ...newSale(), customer: customer.trim() || 'Sin nombre', payment: method, cash, qr, change })
+    },
+    onSuccess: (sale, order) => {
       setReceipt(sale)
-      setCart({})
-      setCustomer('')
-      setDocument('')
+      remove(order.orderId)
       toast.success('Venta registrada')
-      void client.invalidateQueries({ queryKey: ['stock'] })
+      for (const key of ['stock', 'customers', 'payments']) void client.invalidateQueries({ queryKey: [key] })
       return client.invalidateQueries({ queryKey: ['sales'] })
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      toast.error(error.message)
+      return client.invalidateQueries({ queryKey: ['stock'] })
+    },
   })
 
-  if (isError) return <Alert>No se pudieron cargar los productos.</Alert>
-  if (isPending) return <Loading />
+  const ticket = (
+    <>
+      {orders.length > 1 && (
+        <button
+          type="button"
+          onClick={() => {
+            setViewing(false)
+            if (lines.length) setDropping(true)
+            else remove(current.id)
+          }}
+          className="mb-2 text-sm font-bold text-danger"
+        >
+          Quitar esta cuenta
+        </button>
+      )}
+      {!lines.length ? (
+        <EmptyState title="Toca un corte" icon="cart" />
+      ) : (
+        <div className="space-y-4">
+          <ul className="divide-y divide-border">
+            {rows.map(({ item, product, line }) => (
+              <li key={item.key} className="flex items-center gap-2 py-2">
+                <button type="button" onClick={() => setPicking({ product, item })} className="min-w-0 flex-1 text-left">
+                  <span className="block truncate font-bold">{line.name}</span>
+                  <span className="text-xs text-muted">
+                    {line.quantity} {line.unit} × {money(line.price)}
+                    {line.total !== Math.round(line.quantity * line.price * 100) / 100 && ` · sale ${money(line.quantity * line.price)}`}
+                  </span>
+                </button>
+                <span className="font-bold">{money(receiptTotal([line]))}</span>
+                <IconButton icon="trash" tone="danger" label={`Quitar ${line.name}`} onClick={() => drop(item.key)} />
+              </li>
+            ))}
+          </ul>
+          <FormField label="Cliente (opcional)" icon="user">
+            {(field) => <Input {...field} only="letters" maxLength={60} value={customer} onChange={(e) => update(() => ({ customer: e.target.value }))} />}
+          </FormField>
+          {appConfig.askCustomerDocument && (
+            <FormField label="NIT o CI (opcional)" icon="card">
+              {(field) => <Input {...field} only="alphanumeric" maxLength={20} value={document} onChange={(e) => update(() => ({ document: e.target.value }))} />}
+            </FormField>
+          )}
+          <FormField label="Rebaja en Bs (opcional)" icon="tag" error={tooMuch ? 'Es más que el total' : undefined}>
+            {(field) => <Input {...field} only="decimal" maxLength={8} value={discountText} onChange={(e) => update(() => ({ discount: e.target.value }))} />}
+          </FormField>
+          {total < subtotal && (
+            <p className="flex justify-between text-sm text-muted">
+              <span>Antes</span>
+              <span className="line-through">{money(subtotal)}</span>
+            </p>
+          )}
+          <p className="flex justify-between border-t border-border pt-3 text-2xl font-bold text-primary">
+            <span>Total</span>
+            <span>{money(total)}</span>
+          </p>
+          <div className="grid grid-cols-[1fr_2fr] gap-2">
+            <Button variant="secondary" className="py-3" disabled={sell.isPending || tooMuch} onClick={credit}>
+              Fiar
+            </Button>
+            <Button className="gap-2 py-3" disabled={sell.isPending || tooMuch} onClick={charge}>
+              <Icon name="dollar" /> Cobrar
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+
+  if (isError || stock.isError) return <Alert>No se pudieron cargar los productos.</Alert>
+  if (isPending || stock.isPending) return <Loading />
 
   return (
+    <div className="space-y-4">
+      <section className="overflow-hidden rounded-card border border-border bg-surface shadow-lg">
+        <ProductFilters {...filter} mascot={appConfig.illustration} />
+
+        {/* Una pestaña por cliente que está esperando. */}
+        <div className="flex items-stretch">
+          <div className="min-w-0 flex-1">
+            <Tabs
+              compact
+              label="Cuentas abiertas"
+              value={String(current.id)}
+              onChange={(id) => select(Number(id))}
+              tabs={orders.map((o, i) => ({ value: String(o.id), label: o.customer.trim() || `Cuenta ${i + 1}`, icon: 'cart', note: orderTotal(o) > 0 ? money(orderTotal(o)) : undefined }))}
+            />
+          </div>
+          <button type="button" onClick={add} className="flex shrink-0 items-center gap-2 border-l border-border px-4 py-2 text-xs font-bold text-primary">
+            <Icon name="users" />
+            Nueva
+          </button>
+        </div>
+      </section>
+
     <div className={cn('grid grid-cols-1 items-start gap-4', lines.length > 0 && 'max-md:pb-20', 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
       <Card title="Elige el corte">
         {!available.length ? (
@@ -85,93 +227,73 @@ export function SellPage() {
             </Link>
           </EmptyState>
         ) : (
+          <div className="space-y-3">
+            {!filter.shown.length && <EmptyState title="No se encontró" icon="search" />}
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {available.map((p) => (
+            {filter.shown.map((p) => (
               <li key={p.id}>
-                <button
-                  type="button"
-                  disabled={!p.retail || sell.isPending}
-                  onClick={() => setPicking(p)}
-                  className={cn(
-                    'relative flex h-28 w-full flex-col justify-end overflow-hidden rounded-card p-3 text-left text-on-primary shadow-md transition active:scale-95 disabled:opacity-40',
-                    'bg-linear-to-br from-primary to-accent',
-                    !!cart[p.id] && 'ring-4 ring-success',
-                  )}
-                >
-                  {p.picture ? (
-                    <>
-                      <img src={p.picture} alt="" className="absolute inset-0 size-full object-cover" />
-                      <span className="absolute inset-0 bg-linear-to-t from-overlay to-transparent" />
-                    </>
-                  ) : (
-                    <span aria-hidden className="absolute -top-6 -right-6 size-20 rounded-full bg-on-primary/20" />
-                  )}
-                  <span className="relative truncate text-lg font-bold">{p.name}</span>
-                  <span className="relative text-sm font-semibold">{p.retail ? `${money(p.retail)} / ${p.unit}` : 'Sin precio'}</span>
-                </button>
+                <ProductTile
+                  product={p}
+                  tag={<StockTag brief left={leftOf(p.id)} unit={p.unit} />}
+                  added={sumOf(items, p.id) > 0 ? `${sumOf(items, p.id)} ${p.unit}` : undefined}
+                  footer={p.retail ? `${money(p.retail)} / ${p.unit}` : 'Sin precio'}
+                  disabled={!p.retail || leftOf(p.id) <= 0 || sell.isPending}
+                  onClick={() => setPicking({ product: p })}
+                />
               </li>
             ))}
           </ul>
-        )}
-      </Card>
-
-      <Card title="Venta">
-        {!lines.length ? (
-          <EmptyState title="Toca un corte" icon="cart" />
-        ) : (
-          <div className="space-y-4">
-            <ul className="divide-y divide-border">
-              {chosen.map((p, i) => (
-                <li key={p.id} className="flex items-center gap-2 py-2">
-                  <button type="button" onClick={() => setPicking(p)} className="min-w-0 flex-1 text-left">
-                    <span className="block truncate font-bold">{p.name}</span>
-                    <span className="text-xs text-muted">
-                      {lines[i].quantity} {p.unit} × {money(lines[i].price)}
-                    </span>
-                  </button>
-                  <span className="font-bold">{money(receiptTotal([lines[i]]))}</span>
-                  <IconButton icon="trash" tone="danger" label={`Quitar ${p.name}`} onClick={() => setQuantity(p.id, 0)} />
-                </li>
-              ))}
-            </ul>
-            <FormField label="Cliente (opcional)" icon="user">
-              {(field) => <Input {...field} only="letters" maxLength={60} value={customer} onChange={(e) => setCustomer(e.target.value)} />}
-            </FormField>
-            {appConfig.askCustomerDocument && (
-              <FormField label="NIT o CI (opcional)" icon="card">
-                {(field) => <Input {...field} only="alphanumeric" maxLength={20} value={document} onChange={(e) => setDocument(e.target.value)} />}
-              </FormField>
-            )}
-            <p className="flex justify-between border-t border-border pt-3 text-2xl font-bold text-primary">
-              <span>Total</span>
-              <span>{money(total)}</span>
-            </p>
-            <Button className="w-full gap-2 py-3" disabled={sell.isPending} onClick={() => setCharging(true)}>
-              <Icon name="dollar" /> Cobrar
-            </Button>
           </div>
         )}
       </Card>
 
+      {isDesktop && <Card title="Venta">{ticket}</Card>}
+
       {/* En celular el cobro queda siempre a la mano, encima del menú. */}
       {lines.length > 0 && (
-        <Button className="fixed inset-x-3 bottom-32 z-20 py-3 shadow-xl md:hidden" disabled={sell.isPending} onClick={() => setCharging(true)}>
-          <span className="flex w-full items-center justify-between gap-3">
-            <span>Cobrar ({lines.length})</span>
-            <span className="text-lg">{money(total)}</span>
-          </span>
-        </Button>
+        <div className="fixed inset-x-3 bottom-32 z-20 grid grid-cols-[2fr_3fr] gap-2 md:hidden">
+          <Button variant="secondary" className="gap-2 py-3 shadow-xl" onClick={() => setViewing(true)}>
+            <Icon name="cart" /> Ver venta ({lines.length})
+          </Button>
+          <Button className="py-3 shadow-xl" disabled={sell.isPending || tooMuch} onClick={charge}>
+            <span className="flex w-full items-center justify-between gap-2">
+              <span>Cobrar</span>
+              <span className="text-lg">{money(total)}</span>
+            </span>
+          </Button>
+        </div>
       )}
 
+      {viewing && !isDesktop && (
+        <Modal title={customer.trim() || `Cuenta ${orders.findIndex((o) => o.id === current.id) + 1}`} icon="cart" onClose={() => setViewing(false)}>
+          {ticket}
+        </Modal>
+      )}
       {picking && (
         <QuantityModal
-          product={picking}
-          current={cart[picking.id] ?? 0}
-          onSave={(quantity) => {
-            setQuantity(picking.id, quantity)
+          product={picking.product}
+          current={picking.item?.quantity}
+          available={amount(leftOf(picking.product.id) + (picking.item?.quantity ?? 0))}
+          already={amount(sumOf(items, picking.product.id) - (picking.item?.quantity ?? 0))}
+          special={picking.item?.special}
+          charged={picking.item?.charged}
+          onSave={(quantity, special, charged) => {
+            save(picking.product.id, quantity, special, charged, picking.item?.key)
             setPicking(null)
           }}
           onClose={() => setPicking(null)}
+        />
+      )}
+      {dropping && (
+        <ConfirmDialog
+          title="¿Quitar esta cuenta?"
+          message={money(total)}
+          confirmLabel="Quitar"
+          onConfirm={() => {
+            remove(current.id)
+            setDropping(false)
+          }}
+          onClose={() => setDropping(false)}
         />
       )}
       {charging && (
@@ -179,12 +301,23 @@ export function SellPage() {
           total={total}
           onConfirm={(payment) => {
             setCharging(false)
-            sell.mutate(payment)
+            sell.mutate({ payment, orderId: current.id })
           }}
           onClose={() => setCharging(false)}
         />
       )}
+      {crediting && (
+        <CreditModal
+          total={total}
+          onConfirm={(credit) => {
+            setCrediting(false)
+            sell.mutate({ credit, orderId: current.id })
+          }}
+          onClose={() => setCrediting(false)}
+        />
+      )}
       {receipt && <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />}
+    </div>
     </div>
   )
 }

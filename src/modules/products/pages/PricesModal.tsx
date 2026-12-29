@@ -4,9 +4,11 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { ButtonGroup } from '@/components/atoms/ButtonGroup'
 import { Input } from '@/components/atoms/Input'
+import { FormField } from '@/components/molecules/FormField'
 import { Modal } from '@/components/organisms/Modal'
+import { cn } from '@/lib/cn'
 import { saveProducts } from '../productsApi'
-import type { Product } from '../types'
+import { productName, type Product } from '../types'
 
 const text = (value: number) => (value ? String(value) : '')
 
@@ -29,18 +31,33 @@ export function PricesModal({ products, onSaved, onClose }: { products: Product[
   return (
     <Modal title="Precios de hoy" icon="dollar" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
-        <div className="grid grid-cols-[1fr_6rem_6rem] items-center gap-2 text-sm">
-          <span className="text-xs font-bold text-muted uppercase">Producto</span>
-          <span className="text-center text-xs font-bold text-muted uppercase">Menor</span>
-          <span className="text-center text-xs font-bold text-muted uppercase">Mayor</span>
+        <ul className="divide-y divide-border">
           {products.map((p) => (
-            <div key={p.id} className="contents">
-              <span className="truncate font-semibold">{p.name}</span>
-              <Input aria-label={`${p.name}, precio por menor`} only="decimal" maxLength={8} className="text-center" value={prices[p.id].retail} onChange={(e) => set(p.id, 'retail', e.target.value)} />
-              <Input aria-label={`${p.name}, precio por mayor`} only="decimal" maxLength={8} className="text-center" value={prices[p.id].wholesale} onChange={(e) => set(p.id, 'wholesale', e.target.value)} />
-            </div>
+            <li key={p.id} className="space-y-1 py-2 first:pt-0">
+              <p className="truncate text-sm font-bold">{productName(p)}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(['retail', 'wholesale'] as const).map((key) => {
+                  const label = key === 'retail' ? 'Menor' : 'Mayor'
+                  return (
+                    <FormField key={key} label={`${label} (Bs)`}>
+                      {(field) => (
+                        <Input
+                          {...field}
+                          only="decimal"
+                          maxLength={8}
+                          aria-label={`${p.name}, precio por ${label.toLowerCase()}`}
+                          className={cn(field.className, 'text-center font-bold')}
+                          value={prices[p.id][key]}
+                          onChange={(e) => set(p.id, key, e.target.value)}
+                        />
+                      )}
+                    </FormField>
+                  )
+                })}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
         {save.isError && <Alert>{save.error.message}</Alert>}
         <ButtonGroup end>
           <Button variant="secondary" onClick={onClose}>

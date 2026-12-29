@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Alert } from '@/components/atoms/Alert'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
@@ -14,7 +15,7 @@ import { money } from '@/lib/money'
 import { toast } from '@/lib/toast'
 import { listPurchases, voidPurchase } from '../purchasesApi'
 import type { Purchase } from '../types'
-import { PurchaseModal } from './PurchaseModal'
+import { PurchaseDetail } from './PurchaseDetail'
 
 const items = (p: Purchase) => p.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(', ')
 
@@ -39,7 +40,9 @@ const card = (p: Purchase): CardInfo => ({
 })
 
 export function PurchasesPage() {
-  const [creating, setCreating] = useState(false)
+  const navigate = useNavigate()
+  // La compra que se está viendo o anulando.
+  const [viewing, setViewing] = useState<Purchase | null>(null)
   const [voiding, setVoiding] = useState<Purchase | null>(null)
   const client = useQueryClient()
   const { data = [], isPending, isError } = useQuery({ queryKey: ['purchases'], queryFn: listPurchases })
@@ -48,7 +51,6 @@ export function PurchasesPage() {
 
   const done = (message: string) => {
     toast.success(message)
-    setCreating(false)
     setVoiding(null)
     return Promise.all([client.invalidateQueries({ queryKey: ['purchases'] }), client.invalidateQueries({ queryKey: ['stock'] })])
   }
@@ -57,7 +59,7 @@ export function PurchasesPage() {
   return (
     <div className="space-y-4">
       <HeroBanner label="Comprado este mes" value={money(spent)}>
-        <Button variant="secondary" onClick={() => setCreating(true)}>
+        <Button variant="secondary" onClick={() => navigate('nueva')}>
           Nueva compra
         </Button>
       </HeroBanner>
@@ -82,13 +84,23 @@ export function PurchasesPage() {
           ]}
           card={card}
           cardHeader="Compra"
-          actions={(p) => (p.voided ? [] : [{ label: 'Anular', icon: 'trash', tone: 'danger', onClick: () => setVoiding(p) }])}
+          actions={(p) => [{ label: 'Ver', icon: 'eye', onClick: () => setViewing(p) }]}
           exportName="Compras"
           searchPlaceholder="Buscar compra"
         />
       )}
 
-      {creating && <PurchaseModal onSaved={() => done('Compra registrada')} onClose={() => setCreating(false)} />}
+      {viewing && (
+        <PurchaseDetail
+          purchase={viewing}
+          onEdit={() => navigate(`${viewing.id}/editar`)}
+          onVoid={() => {
+            setVoiding(viewing)
+            setViewing(null)
+          }}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {voiding && (
         <ConfirmDialog
           title="¿Anular compra?"

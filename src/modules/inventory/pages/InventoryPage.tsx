@@ -12,11 +12,11 @@ import { FormField } from '@/components/molecules/FormField'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { Loading } from '@/components/molecules/Loading'
 import { Modal } from '@/components/organisms/Modal'
-import { cn } from '@/lib/cn'
 import { toast } from '@/lib/toast'
 import { listProducts } from '@/modules/products/productsApi'
-import type { Product } from '@/modules/products/types'
+import { productName, type Product } from '@/modules/products/types'
 import { listStock, setStock } from '../stockApi'
+import { StockTag } from '../StockTag'
 import { amount } from '../types'
 
 export function InventoryPage() {
@@ -34,7 +34,7 @@ export function InventoryPage() {
   return (
     <div className="space-y-4">
       <HeroBanner label="En stock" value={`${kilos} kg`} caption="de carne">
-        <Link to="/app/compras" className="inline-flex rounded-control bg-surface px-4 py-2 text-sm font-bold text-text">
+        <Link to="/app/compras/nueva" className="inline-flex rounded-control bg-surface px-4 py-2 text-sm font-bold text-text">
           Registrar compra
         </Link>
       </HeroBanner>
@@ -44,12 +44,18 @@ export function InventoryPage() {
           <EmptyState title="Sin productos" icon="box" />
         ) : (
           <ul className="divide-y divide-border">
-            {products.data.map((p) => (
+            {/* Primero lo que se está acabando. */}
+            {[...products.data].sort((a, b) => left(a) - left(b)).map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-                <span className={cn('font-bold', left(p) > 0 ? 'text-primary' : 'text-danger')}>
-                  {left(p)} {p.unit}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{productName(p)}</span>
+                  {left(p) < 0 && (
+                    <span className="block text-xs text-danger">
+                      Falta registrar {-left(p)} {p.unit}
+                    </span>
+                  )}
                 </span>
+                <StockTag left={left(p)} unit={p.unit} />
                 <IconButton icon="edit" label={`Ajustar ${p.name}`} onClick={() => setEditing(p)} />
               </li>
             ))}

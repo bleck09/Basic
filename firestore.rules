@@ -50,6 +50,14 @@ service cloud.firestore {
         && (photo == '' || photo.matches('data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]+'));
     }
 
+    function validClosing(id) {
+      return request.resource.data.keys().hasOnly(['date', 'opening', 'out', 'note', 'expected', 'counted', 'difference', 'cash', 'qr', 'total', 'credit', 'left', 'taken', 'seller', 'sellerId', 'createdAt'])
+        && request.resource.data.date == id
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.counted is number && request.resource.data.counted >= 0
+        && request.resource.data.out is number && validText('note', 120);
+    }
+
     match /users/{uid} {
       // Cada uno lee su perfil; admin y super admin leen todos.
       allow get: if signedIn() && request.auth.uid == uid;
@@ -122,12 +130,13 @@ service cloud.firestore {
     match /sales/{id} {
       allow read: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['number', 'date', 'customer', 'document', 'seller', 'sellerId', 'payment', 'cash', 'qr', 'change', 'lines', 'total', 'createdAt', 'voided'])
+        && request.resource.data.keys().hasOnly(['number', 'date', 'customer', 'document', 'seller', 'sellerId', 'payment', 'cash', 'qr', 'change', 'lines', 'total', 'createdAt', 'voided', 'customerId', 'paid', 'discount'])
         && request.resource.data.number == id
         && request.resource.data.sellerId == request.auth.uid
         && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-        && request.resource.data.payment in ['Efectivo', 'QR', 'Mixto']
+        && request.resource.data.payment in ['Efectivo', 'QR', 'Mixto', 'Fiado']
         && request.resource.data.total is number && request.resource.data.total > 0
+        && request.resource.data.get('discount', 0) is number && request.resource.data.get('discount', 0) >= 0
         && request.resource.data.lines is list && request.resource.data.lines.size() > 0 && request.resource.data.lines.size() <= 50
         && request.resource.data.voided == false;
       allow update: if isAdmin() && request.resource.data.voided == true
@@ -166,6 +175,34 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['name', 'phone'])
         && validText('name', 60) && validText('phone', 15);
+    }
+
+    // Clientes con fiado y lo que debe cada uno.
+    match /customers/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'balance'])
+        && validText('name', 60) && validText('phone', 15) && request.resource.data.balance is number;
+    }
+
+    // Abonos: no se editan ni se borran; solo se pueden anular.
+    match /payments/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['customerId', 'customer', 'amount', 'method', 'date', 'createdAt', 'seller', 'sellerId', 'voided'])
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.method in ['Efectivo', 'QR']
+        && request.resource.data.voided == false;
+      allow update: if isAdmin() && request.resource.data.voided == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided']);
+    }
+
+    // Corte de caja: uno por día; corregirlo, solo el super admin.
+    match /closings/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validClosing(id);
+      allow update: if isSuper() && validClosing(id);
     }
 
     // Todo lo que no esté declarado arriba queda bloqueado.

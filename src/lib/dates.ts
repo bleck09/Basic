@@ -12,3 +12,6 @@ export const addDays = (date: Date, days: number) => new Date(date.getFullYear()
 export const shortDate = (iso: string) => fromISO(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export const today = () => toISO(new Date())
+
+/** La fecha de hace `days` días. */
+export const daysAgo = (days: number) => toISO(addDays(new Date(), -days))

@@ -20,7 +20,8 @@ export function Input({ className, only, onChange, inputMode, ...props }: Props)
   const filter = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target
     if (only) {
-      const clean = input.value.replace(rejected[only], '')
+      const typed = only === 'decimal' ? input.value.replace(/,/g, '.') : input.value
+      const clean = typed.replace(rejected[only], '')
       if (clean !== input.value) {
         const cursor = (input.selectionStart ?? clean.length) - (input.value.length - clean.length)
         input.value = clean

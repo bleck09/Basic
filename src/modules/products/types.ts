@@ -22,5 +22,8 @@ export interface Product {
 
 export const emptyProduct: Product = { id: '', name: '', category: 'Cerdo', unit: 'kg', retail: 0, wholesale: 0, wholesaleFrom: 10, picture: '', active: true, updatedAt: 0 }
 
+/** Nombre con su categoría, para no confundir dos cortes iguales (chuleta de cerdo y de res). */
+export const productName = (p: Product) => (p.name.toLowerCase().includes(p.category.toLowerCase()) ? p.name : `${p.name} · ${p.category}`)
+
 /** Lista inicial del negocio; los precios se ponen después. */
 export const starterNames = ['Kjaras', 'Paleta', 'Pierna', 'Chuleta', 'Costilla', 'Panceta', 'Cabeza', 'Patas']
