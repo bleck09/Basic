@@ -27,7 +27,10 @@ export function DashboardLayout() {
   const modules = allowed.filter((item) => item.to !== '/app/perfil')
   const items = modules.length > 1 ? modules : allowed
   // En la barra solo entran pantallas directas; los grupos van en "Más".
-  const bar = items.filter((item) => !item.children).slice(0, BAR_SIZE)
+  const bar = items
+    .filter((item) => !item.children)
+    .sort((a, b) => (a.bar ?? 9) - (b.bar ?? 9))
+    .slice(0, BAR_SIZE)
   const more = items.filter((item) => !bar.includes(item))
 
   return (

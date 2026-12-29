@@ -7,6 +7,8 @@ export interface ReceiptLine {
   name: string
   quantity: number
   price: number
+  /** 'kg' o 'unidad'. */
+  unit?: string
 }
 
 export interface Receipt {
@@ -32,7 +34,8 @@ export function paymentRows({ payment, cash, qr, change }: Receipt): [string, st
   return rows
 }
 
-export const receiptTotal = (lines: ReceiptLine[]) => lines.reduce((total, line) => total + line.quantity * line.price, 0)
+/** Cada línea se redondea a centavos, para que el total cuadre con lo que se ve. */
+export const receiptTotal = (lines: ReceiptLine[]) => lines.reduce((total, line) => total + Math.round(line.quantity * line.price * 100), 0) / 100
 
 async function receiptPdf(receipt: Receipt) {
   const { pdf, autoTable, width, finish } = await createPdf({ format: 'a5' })
@@ -43,7 +46,7 @@ async function receiptPdf(receipt: Receipt) {
   autoTable(pdf, {
     startY: 58,
     head: [['Producto', 'Cant.', 'Precio', 'Subtotal']],
-    body: receipt.lines.map((l) => [l.name, String(l.quantity), money(l.price), money(l.quantity * l.price)]),
+    body: receipt.lines.map((l) => [l.name, `${l.quantity} ${l.unit ?? ''}`, money(l.price), money(receiptTotal([l]))]),
     foot: [['Total', '', '', money(receiptTotal(receipt.lines))]],
     showFoot: 'lastPage',
     headStyles: { fillColor: themeColor() },

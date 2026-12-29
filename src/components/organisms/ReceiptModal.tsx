@@ -54,9 +54,9 @@ export function ReceiptModal({ receipt, onClose }: { receipt: Receipt; onClose: 
           {receipt.lines.map((line) => (
             <li key={line.name} className="flex justify-between gap-3">
               <span>
-                {line.quantity} × {line.name}
+                {line.quantity} {line.unit} × {line.name}
               </span>
-              <span>{money(line.quantity * line.price)}</span>
+              <span>{money(receiptTotal([line]))}</span>
             </li>
           ))}
         </ul>

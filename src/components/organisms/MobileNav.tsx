@@ -23,11 +23,24 @@ export function MobileNav({ items, more, onMore }: { items: MenuItem[]; more: Me
 
   return (
     <nav aria-label="Principal" className="fixed inset-x-3 bottom-3 z-20 flex gap-1 rounded-3xl bg-linear-to-r from-primary-hover to-primary p-2 text-on-primary shadow-xl md:hidden">
-      {items.map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => cn(base, isActive && 'bg-on-primary/20')}>
-          <Content icon={item.icon} label={item.short ?? item.label} badge={item.badge} />
-        </NavLink>
-      ))}
+      {items.map((item) =>
+        item.main ? (
+          <NavLink key={item.to} to={item.to} className={cn(base, 'justify-end py-1')}>
+            {({ isActive }) => (
+              <>
+                <span className={cn('absolute -top-9 flex size-16 items-center justify-center rounded-full border-4 shadow-xl', isActive ? 'border-surface bg-accent text-on-primary' : 'border-primary bg-surface text-primary')}>
+                  <Icon name={item.icon} className="size-7" />
+                </span>
+                <span className="max-w-full truncate">{item.label}</span>
+              </>
+            )}
+          </NavLink>
+        ) : (
+          <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => cn(base, isActive && 'bg-on-primary/20')}>
+            <Content icon={item.icon} label={item.short ?? item.label} badge={item.badge} />
+          </NavLink>
+        ),
+      )}
       {more.length > 0 && (
         <button type="button" onClick={onMore} className={cn(base, inMore && 'bg-on-primary/20')}>
           <Content icon="more" label="Más" />

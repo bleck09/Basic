@@ -28,6 +28,4 @@ export const appConfig = {
    * crear una cuenta gratis en Cloudflare: pasos en server/recovery/README.md
    */
   passwordRecovery: false as boolean,
-  /** Pantallas de muestra en el menú; ponlo en false en un sistema real. */
-  showExamples: true as boolean,
 } as const

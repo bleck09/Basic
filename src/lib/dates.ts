@@ -10,3 +10,5 @@ export const fromISO = (iso: string) => {
 export const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
 
 export const shortDate = (iso: string) => fromISO(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
+
+export const today = () => toISO(new Date())

@@ -59,9 +59,6 @@ export function Navbar({ onAccount }: { onAccount: () => void }) {
         </nav>
       )}
       <div className="flex items-center gap-3">
-        <Dropdown label="Notificaciones" triggerClassName="flex size-10 items-center justify-center rounded-control border border-border bg-bg text-primary" trigger={<Icon name="bell" className="size-5" />}>
-          {() => <p className="px-3 py-2 text-sm text-muted">No tienes notificaciones.</p>}
-        </Dropdown>
         <p className="hidden items-center gap-2 rounded-control border border-border bg-bg px-3 py-2 text-sm text-muted first-letter:uppercase lg:flex">
           <Icon name="calendar" />
           <span className="inline-block first-letter:uppercase">{today}</span>

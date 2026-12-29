@@ -1,5 +1,4 @@
 import type { IconName } from '@/components/atoms/Icon'
-import { examples } from '@/modules/examples/menu'
 import { codeRecovery } from '@/modules/recovery/recoveryApi'
 import { appConfig } from './app'
 import { can, type Permission, type Role } from './permissions'
@@ -15,26 +14,25 @@ export interface MenuItem {
   end?: boolean
   /** Número de avisos pendientes. */
   badge?: number
+  /** Lugar en la barra del celular; las que no tienen van al final o en "Más". */
+  bar?: number
+  /** Acción principal: botón redondo en el centro de la barra. */
+  main?: boolean
   /** Si tiene hijos, se despliega como acordeón. */
   children?: { label: string; to: string }[]
 }
 
-const example = (item: MenuItem) => (appConfig.showExamples ? [item] : [])
-
 export const menu: MenuItem[] = [
-  { section: 'Principal', label: 'Dashboard', short: 'Inicio', to: '/app', icon: 'chart', permission: 'dashboard.view', end: true },
-  ...example(examples.projects),
-  ...example(examples.alerts),
-  ...example(examples.sales),
-  ...example(examples.inventory),
-  ...example(examples.reports),
+  { section: 'Principal', label: 'Dashboard', short: 'Inicio', to: '/app', icon: 'chart', permission: 'dashboard.view', end: true, bar: 1 },
+  { section: 'Principal', label: 'Vender', to: '/app/vender', icon: 'cart', permission: 'sales.manage', bar: 3, main: true },
+  { section: 'Principal', label: 'Ventas', to: '/app/ventas', icon: 'file', permission: 'sales.manage', bar: 4 },
+  { section: 'Gestión', label: 'Productos', to: '/app/productos', icon: 'box', permission: 'products.view', bar: 2 },
+  { section: 'Gestión', label: 'Categorías', to: '/app/categorias', icon: 'grid', permission: 'products.manage' },
   { section: 'Administración', label: 'Usuarios', to: '/app/users', icon: 'users', permission: 'users.view' },
   // Solicitudes de código: solo si la recuperación está activada y hay servidor.
   ...(appConfig.passwordRecovery && codeRecovery
     ? [{ section: 'Administración', label: 'Solicitudes', to: '/app/solicitudes', icon: 'key', permission: 'resets.manage' } satisfies MenuItem]
     : []),
-  ...example(examples.branches),
-  { section: 'Administración', label: 'Componentes', short: 'Diseño', to: '/app/ui', icon: 'grid', permission: 'catalog.view' },
   { section: 'Administración', label: 'Roles y permisos', short: 'Roles', to: '/app/roles', icon: 'shield', permission: 'roles.view' },
   { section: 'Cuenta', label: 'Mi perfil', short: 'Perfil', to: '/app/perfil', icon: 'user', permission: 'dashboard.view' },
 ]

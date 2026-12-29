@@ -7,13 +7,15 @@ import { appConfig } from '@/config/app'
 import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { RecoverPage } from '@/modules/auth/pages/RecoverPage'
 import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
-import { CatalogPage } from '@/modules/catalog/pages/CatalogPage'
 import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
 import { LandingPage } from '@/modules/landing/pages/LandingPage'
+import { CategoriesPage } from '@/modules/products/pages/CategoriesPage'
+import { ProductsPage } from '@/modules/products/pages/ProductsPage'
 import { ProfilePage } from '@/modules/profile/pages/ProfilePage'
 import { RolesPage } from '@/modules/roles/pages/RolesPage'
 import { ResetsPage } from '@/modules/recovery/ResetsPage'
-import { exampleRoutes } from '@/modules/examples/routes'
+import { SalesPage } from '@/modules/sales/pages/SalesPage'
+import { SellPage } from '@/modules/sales/pages/SellPage'
 import { usersRoutes } from '@/modules/users/routes'
 import { RequireAuth, RequirePermission } from './guards'
 
@@ -48,11 +50,18 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <DashboardPage /> },
               { path: 'perfil', element: <ProfilePage /> },
-              { element: <RequirePermission permission="catalog.view" />, children: [{ path: 'ui', element: <CatalogPage /> }] },
+              {
+                element: <RequirePermission permission="sales.manage" />,
+                children: [
+                  { path: 'vender', element: <SellPage /> },
+                  { path: 'ventas', element: <SalesPage /> },
+                ],
+              },
+              { element: <RequirePermission permission="products.view" />, children: [{ path: 'productos', element: <ProductsPage /> }] },
+              { element: <RequirePermission permission="products.manage" />, children: [{ path: 'categorias', element: <CategoriesPage /> }] },
               { element: <RequirePermission permission="roles.view" />, children: [{ path: 'roles', element: <RolesPage /> }] },
               { element: <RequirePermission permission="resets.manage" />, children: [{ path: 'solicitudes', element: <ResetsPage /> }] },
               usersRoutes,
-              exampleRoutes,
               {
                 path: '*',
                 element: <StatusPage code="404" title="Página no encontrada" message="Esa sección del panel no existe." backTo="/app" backLabel="Volver al panel" />,
