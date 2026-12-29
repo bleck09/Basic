@@ -146,7 +146,11 @@ para verla nueva, compartir el enlace con ?v=2 al final.
 - Falta: datos reales del negocio (dirección y celular son de ejemplo), productos, fotos y QR.
 - Estas mejoras están solo en la rama chuletona y todavía no en Basic:
   anular con motivo (VoidModal), lista con fotos (RecordList), tamaños para laptop
-  (styles/theme.css) y el botón atrás controlado (app/router/useAppHistory.ts).
+  (styles/theme.css), teclado del celular (lib/keyboard.ts), ventanas que se cierran
+  arrastrando (lib/useSwipeClose.ts), ver fotos en grande (ImageViewer), gráfica de líneas
+  (LineChart), ficha del perfil y su ancho fijo, y la pantalla de arranque de index.html.
+- El botón atrás controlado (app/router/useAppHistory.ts) ya está en las dos.
+- El precio de venta guarda historial en cada producto (campo history): de ahí sale la gráfica.
 
 
 Si algo de esto cambia, actualizar este archivo.

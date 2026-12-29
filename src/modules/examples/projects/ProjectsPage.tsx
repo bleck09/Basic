@@ -1,6 +1,7 @@
 // EJEMPLO de pantalla con tarjetas también en celular. Para poner foto, añade "image" en la tarjeta.
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { FROM_LIST } from '@/app/router/useAppHistory'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
@@ -62,7 +63,7 @@ export function ProjectsPage() {
           progress: progressOf(p),
           people: p.team,
         })}
-        actions={(p) => [{ label: 'Ver', icon: 'eye', onClick: () => navigate(p.id) }]}
+        actions={(p) => [{ label: 'Ver', icon: 'eye', onClick: () => navigate(p.id, FROM_LIST) }]}
         searchPlaceholder="Buscar proyecto"
       />
 

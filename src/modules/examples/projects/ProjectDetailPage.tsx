@@ -1,5 +1,6 @@
 // EJEMPLO de ficha con cabecera y pestañas.
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, useParams, useSearchParams } from 'react-router'
+import { useBackTo } from '@/app/router/useAppHistory'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Card } from '@/components/molecules/Card'
@@ -107,7 +108,7 @@ function Team({ project }: { project: Project }) {
 
 export function ProjectDetailPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
+  const back = useBackTo('/app/proyectos')
   // La pestaña va en la dirección: al recargar o compartir se mantiene.
   const [params, setParams] = useSearchParams()
   const project = projects.find((p) => p.id === id)
@@ -128,7 +129,7 @@ export function ProjectDetailPage() {
           { label: 'Tareas', value: String(project.tasks.length) },
           { label: 'Monto', value: money(project.budget) },
         ]}
-        back={{ label: 'Proyectos', onClick: () => navigate('/app/proyectos') }}
+        back={{ label: 'Proyectos', onClick: back }}
       >
         <Tabs label="Secciones del proyecto" tabs={tabs} value={view} onChange={(ver) => setParams({ ver }, { replace: true })} />
       </DetailHeader>
