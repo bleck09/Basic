@@ -43,7 +43,7 @@ export function Sidebar() {
   const items = menuFor(user?.role)
 
   return (
-    <aside className="sticky top-3 m-3 mr-0 h-[calc(100vh-1.5rem)] w-60 shrink-0 overflow-y-auto [scrollbar-color:var(--color-primary-soft)_transparent] [scrollbar-width:thin] rounded-card bg-linear-to-b from-primary-light to-primary-hover p-4 text-on-primary shadow-lg">
+    <aside className="sticky top-3 m-3 mr-0 h-[calc(100vh-1.5rem)] w-60 shrink-0 overflow-x-hidden overflow-y-auto [scrollbar-color:var(--color-primary-soft)_transparent] [scrollbar-width:thin] rounded-card bg-linear-to-b from-primary-light to-primary-hover p-4 text-on-primary shadow-lg">
       <Logo light />
       <nav className="mt-5 flex flex-col gap-1">
         {items.map((item, i) => (

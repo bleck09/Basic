@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Loader } from '@/components/atoms/Loader'
 import { WelcomeScreen } from '@/components/organisms/WelcomeScreen'
+import { isIdle, touch } from './activity'
 import { rememberUser, signIn, signOut, watchSession, type Session } from './authService'
 import { AuthContext } from './context'
 
@@ -29,8 +30,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session) return
-    const timer = setTimeout(signOut, session.expiresAt - Date.now())
-    return () => clearTimeout(timer)
+    const check = () => {
+      if (isIdle(session.signedInAt)) void signOut()
+    }
+    // Se comprueba antes de anotar el uso: si ya venció, un toque no la revive.
+    const use = () => (isIdle(session.signedInAt) ? void signOut() : touch())
+    use()
+    const events = ['pointerdown', 'keydown'] as const
+    events.forEach((event) => window.addEventListener(event, use))
+    const timer = setInterval(check, 60_000)
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, use))
+      clearInterval(timer)
+    }
   }, [session])
 
   if (session === undefined) return <Loader full />

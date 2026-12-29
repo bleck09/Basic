@@ -1,4 +1,5 @@
 import { fullName } from '@/modules/users/person'
+import { isIdle } from './activity'
 import { demoStore } from './demoStore'
 import type { Registration } from './types'
 import type { Session } from './authService'
@@ -9,7 +10,7 @@ let listener: (session: Session | null) => void = () => {}
 function read(): Session | null {
   try {
     const session = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Session | null
-    return session && session.expiresAt > Date.now() ? session : null
+    return session && !isIdle(session.signedInAt) ? session : null
   } catch {
     return null
   }
@@ -23,11 +24,11 @@ export function watch(onChange: (session: Session | null) => void) {
   }
 }
 
-export function signIn(login: string, password: string, minutes: number): Session {
+export function signIn(login: string, password: string): Session {
   const found = demoStore.users.find((u) => (u.id === login || u.email === login) && u.password === password)
   if (!found || found.status !== 'active') throw new Error('Usuario o contraseña incorrectos')
   const { id, name, email, role, photo, firstName, lastName, secondLastName, phone } = found
-  const session = { user: { id, name, email, role, photo, firstName, lastName, secondLastName, phone, createdAt: '2026-09-24T12:00:00' }, expiresAt: Date.now() + minutes * 60_000 }
+  const session = { user: { id, name, email, role, photo, firstName, lastName, secondLastName, phone, createdAt: '2026-09-24T12:00:00' }, signedInAt: Date.now() }
   remember(session)
   return session
 }

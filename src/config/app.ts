@@ -13,7 +13,8 @@ export const appConfig = {
   askCustomerDocument: true as boolean,
   /** Logo de fondo (marca de agua) en los PDF. */
   watermark: true as boolean,
-  sessionMinutes: 30,
+  /** La sesión se cierra tras este tiempo SIN usar el sistema (5 horas). */
+  sessionMinutes: 300,
   /**
    * "¿Olvidaste tu contraseña?" (oculto por ahora).
    * Con true y sin nada más, se recupera con un enlace por correo.
