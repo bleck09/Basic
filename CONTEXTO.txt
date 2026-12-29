@@ -38,13 +38,43 @@ Se necesita Git y Node.js.
     npm install
     npm run dev
 
-El archivo .env.local (claves de Firebase) NO está en GitHub. Hay que crearlo de nuevo:
-copia .env.example como .env.local y pega las claves de la consola de Firebase
-(Configuración del proyecto -> Tus apps). Cada sistema usa su propio proyecto de Firebase.
-Sin claves funciona el modo demo: usuario superadmin, clave 123, datos que se borran al recargar.
+Las claves web de Firebase vienen en el archivo .env de cada rama: al clonar ya funciona
+contra la base real de ese sistema (cuidado al probar).
+Son claves públicas (van dentro de la página publicada); quien protege los datos son las reglas.
+Si existe un .env.local, manda sobre .env.
+Modo demo (sin base real; usuario superadmin, clave 123, se borra al recargar):
+  en Git Bash:  VITE_FIREBASE_API_KEY= npm run dev
 
 Para recibir los últimos cambios:  git pull
 Antes de cambiar de computadora:   commit y push, o se pierde lo que no se subió.
+
+
+CREAR UN SISTEMA NUEVO
+----------------------
+Ejemplo: fisioterapia.
+
+1. Sacar una copia de la base en su propia carpeta y crear su rama:
+     git clone https://github.com/bleck09/Basic.git fisioterapia
+     cd fisioterapia
+     git checkout -b fisioterapia
+     npm install
+2. Crear su proyecto de Firebase (Authentication con correo y contraseña, Firestore,
+   reglas y primer super admin; pasos en README.md).
+   REEMPLAZAR las claves del archivo .env por las del proyecto nuevo;
+   si no, el sistema nuevo escribiría en la base de Basic.
+3. Cambiar brand.json: nombre, frase, colores, "base": "/fisioterapia/" y
+   "repo": la dirección de su repositorio de publicación.
+   Poner su logo y ejecutar:  npm run brand
+4. Guardar el código en su rama:
+     git add -A
+     git commit -m "Sistema fisioterapia"
+     git push -u origin fisioterapia
+5. Crear en GitHub OTRO repositorio, público y vacío, solo para publicar.
+   npm run publicar  compila (build) a docs/ y sube solo esa carpeta allí.
+6. En ese repositorio activar GitHub Pages (main y /docs) y autorizar el dominio en Firebase.
+
+En resumen: copia de la base -> rama nueva en Basic (código) -> build a docs/ ->
+otro repositorio (solo la página).
 
 
 3. TECNOLOGÍA
@@ -103,7 +133,7 @@ para verla nueva, compartir el enlace con ?v=2 al final.
 6. SEGURIDAD
 ------------
 - Este repositorio puede ser público: no poner claves privadas, contraseñas ni datos de clientes.
-- Nunca subir .env.local ni el archivo *firebase-adminsdk*.json.
+- En .env solo van las claves web VITE_FIREBASE_*. Nunca subir el archivo *firebase-adminsdk*.json.
 - Los datos los protegen las reglas de Firestore; cada colección nueva necesita su regla.
 
 
