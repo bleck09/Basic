@@ -141,6 +141,33 @@ service cloud.firestore {
       allow update: if isAdmin() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == resource.data.last + 1;
     }
 
+    // Existencias de cada producto.
+    match /stock/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['qty']) && request.resource.data.qty is number;
+    }
+
+    // Compras: no se editan ni se borran; solo se pueden anular.
+    match /purchases/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['date', 'supplier', 'total', 'lines', 'createdAt', 'voided'])
+        && validText('supplier', 60)
+        && request.resource.data.total is number && request.resource.data.total > 0
+        && request.resource.data.lines is list && request.resource.data.lines.size() > 0 && request.resource.data.lines.size() <= 100
+        && request.resource.data.voided == false;
+      allow update: if isAdmin() && request.resource.data.voided == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided']);
+    }
+
+    match /suppliers/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'phone'])
+        && validText('name', 60) && validText('phone', 15);
+    }
+
     // Todo lo que no esté declarado arriba queda bloqueado.
   }
 }

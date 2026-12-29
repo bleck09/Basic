@@ -11,25 +11,26 @@ import {
   type User as Account,
 } from 'firebase/auth'
 import { doc, getDoc, writeBatch } from 'firebase/firestore'
-import { appConfig } from '@/config/app'
 import { firebase, isDemoMode, isFirebaseConfigured } from '@/lib/firebase'
 import { fullName } from '@/modules/users/person'
+import { isIdle } from './activity'
 import * as demo from './demoAuth'
 import type { Registration, User } from './types'
 
 export interface Session {
   user: User
-  expiresAt: number
+  /** Cuándo se ingresó (milisegundos). */
+  signedInAt: number
 }
 
-/** Solo hay sesión si la cuenta tiene un perfil activo en users/{uid} y no expiró. */
+/** Solo hay sesión si la cuenta tiene un perfil activo en users/{uid} y se usó hace poco. */
 async function loadSession(account: Account): Promise<Session | null> {
-  const expiresAt = Date.parse(account.metadata.lastSignInTime ?? '') + appConfig.sessionMinutes * 60_000
-  if (!(expiresAt > Date.now())) return null
+  const signedInAt = Date.parse(account.metadata.lastSignInTime ?? '') || 0
+  if (isIdle(signedInAt)) return null
   const profile = (await getDoc(doc(firebase().db, 'users', account.uid))).data()
   if (profile?.status !== 'active') return null
   const { name, email, role, photo, firstName, lastName, secondLastName, phone } = profile
-  return { user: { id: account.uid, name, email, role, photo, firstName, lastName, secondLastName, phone, createdAt: account.metadata.creationTime }, expiresAt }
+  return { user: { id: account.uid, name, email, role, photo, firstName, lastName, secondLastName, phone, createdAt: account.metadata.creationTime }, signedInAt }
 }
 
 export async function signOut() {
@@ -51,7 +52,7 @@ export function watchSession(onChange: (session: Session | null) => void) {
 }
 
 export async function signIn(email: string, password: string) {
-  if (isDemoMode) return demo.signIn(email, password, appConfig.sessionMinutes)
+  if (isDemoMode) return demo.signIn(email, password)
   const { user } = await signInWithEmailAndPassword(firebase().auth, email, password).catch(() => {
     throw new Error('Correo o contraseña incorrectos')
   })

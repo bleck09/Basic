@@ -10,6 +10,7 @@ export type Role = keyof typeof roles
 export const permissions = {
   'dashboard.view': { label: 'Ver dashboard', roles: ['user', 'admin', 'superadmin'] },
   'sales.manage': { label: 'Vender y ver ventas', roles: ['admin', 'superadmin'] },
+  'inventory.manage': { label: 'Inventario, compras y proveedores', roles: ['admin', 'superadmin'] },
   'products.view': { label: 'Ver catálogo y precios', roles: ['admin', 'superadmin'] },
   'products.manage': { label: 'Cambiar productos y precios', roles: ['admin', 'superadmin'] },
   'users.view': { label: 'Ver usuarios', roles: ['admin', 'superadmin'] },

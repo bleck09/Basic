@@ -1,5 +1,6 @@
-import { collection, doc, getDocs, query, runTransaction, updateDoc, where } from 'firebase/firestore'
+import { collection, doc, getDocs, query, runTransaction, where } from 'firebase/firestore'
 import { firebase, isDemoMode } from '@/lib/firebase'
+import { moveDemoStock, moveStock } from '@/modules/inventory/stockApi'
 import type { Sale } from './types'
 
 let demo: Sale[] = []
@@ -23,6 +24,7 @@ export async function addSale(sale: Omit<Sale, 'number' | 'createdAt' | 'voided'
   if (isDemoMode) {
     const saved = { ...base, number: pad(demo.length + 1) }
     demo = [...demo, saved]
+    moveDemoStock(saved.lines, -1)
     return saved
   }
   const counter = doc(firebase().db, 'catalog', 'sales')
@@ -31,14 +33,25 @@ export async function addSale(sale: Omit<Sale, 'number' | 'createdAt' | 'voided'
     const saved = { ...base, number: pad(last + 1) }
     tx.set(counter, { last: last + 1 })
     tx.set(doc(table(), saved.number), saved)
+    moveStock(tx, saved.lines, -1)
     return saved
   }).catch(fail)
 }
 
+/** Anula la venta y devuelve la carne al inventario (una sola vez). */
 export async function voidSale(number: string) {
   if (isDemoMode) {
+    const found = demo.find((s) => s.number === number && !s.voided)
+    if (!found) return
     demo = demo.map((s) => (s.number === number ? { ...s, voided: true } : s))
+    moveDemoStock(found.lines, 1)
     return
   }
-  await updateDoc(doc(table(), number), { voided: true }).catch(fail)
+  await runTransaction(firebase().db, async (tx) => {
+    const ref = doc(table(), number)
+    const found = (await tx.get(ref)).data() as Sale | undefined
+    if (!found || found.voided) return
+    tx.update(ref, { voided: true })
+    moveStock(tx, found.lines, 1)
+  }).catch(fail)
 }

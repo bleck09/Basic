@@ -54,6 +54,7 @@ export function SalesPage() {
     onSuccess: () => {
       toast.success('Venta anulada')
       setVoiding(null)
+      void client.invalidateQueries({ queryKey: ['stock'] })
       return client.invalidateQueries({ queryKey: ['sales'] })
     },
   })

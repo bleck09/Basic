@@ -66,6 +66,7 @@ export function SellPage() {
       setCustomer('')
       setDocument('')
       toast.success('Venta registrada')
+      void client.invalidateQueries({ queryKey: ['stock'] })
       return client.invalidateQueries({ queryKey: ['sales'] })
     },
     onError: (error) => toast.error(error.message),

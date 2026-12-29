@@ -28,6 +28,9 @@ export const menu: MenuItem[] = [
   { section: 'Principal', label: 'Ventas', to: '/app/ventas', icon: 'file', permission: 'sales.manage', bar: 4 },
   { section: 'Gestión', label: 'Productos', to: '/app/productos', icon: 'box', permission: 'products.view', bar: 2 },
   { section: 'Gestión', label: 'Categorías', to: '/app/categorias', icon: 'grid', permission: 'products.manage' },
+  { section: 'Gestión', label: 'Inventario', to: '/app/inventario', icon: 'box', permission: 'inventory.manage' },
+  { section: 'Gestión', label: 'Compras', to: '/app/compras', icon: 'bag', permission: 'inventory.manage' },
+  { section: 'Gestión', label: 'Proveedores', to: '/app/proveedores', icon: 'phone', permission: 'inventory.manage' },
   { section: 'Administración', label: 'Usuarios', to: '/app/users', icon: 'users', permission: 'users.view' },
   // Solicitudes de código: solo si la recuperación está activada y hay servidor.
   ...(appConfig.passwordRecovery && codeRecovery

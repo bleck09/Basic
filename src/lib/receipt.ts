@@ -7,6 +7,8 @@ export interface ReceiptLine {
   name: string
   quantity: number
   price: number
+  /** Producto vendido, para mover el inventario. */
+  productId?: string
   /** 'kg' o 'unidad'. */
   unit?: string
 }

@@ -13,6 +13,7 @@ export interface Sale extends Receipt {
 export const isWholesale = (p: Product, quantity: number) => p.wholesale > 0 && quantity >= p.wholesaleFrom
 
 export const lineFor = (p: Product, quantity: number): ReceiptLine => ({
+  productId: p.id,
   name: p.name,
   unit: p.unit,
   quantity,

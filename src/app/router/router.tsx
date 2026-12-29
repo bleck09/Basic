@@ -8,6 +8,9 @@ import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { RecoverPage } from '@/modules/auth/pages/RecoverPage'
 import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
 import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
+import { InventoryPage } from '@/modules/inventory/pages/InventoryPage'
+import { PurchasesPage } from '@/modules/inventory/pages/PurchasesPage'
+import { SuppliersPage } from '@/modules/inventory/pages/SuppliersPage'
 import { LandingPage } from '@/modules/landing/pages/LandingPage'
 import { CategoriesPage } from '@/modules/products/pages/CategoriesPage'
 import { ProductsPage } from '@/modules/products/pages/ProductsPage'
@@ -55,6 +58,14 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'vender', element: <SellPage /> },
                   { path: 'ventas', element: <SalesPage /> },
+                ],
+              },
+              {
+                element: <RequirePermission permission="inventory.manage" />,
+                children: [
+                  { path: 'inventario', element: <InventoryPage /> },
+                  { path: 'compras', element: <PurchasesPage /> },
+                  { path: 'proveedores', element: <SuppliersPage /> },
                 ],
               },
               { element: <RequirePermission permission="products.view" />, children: [{ path: 'productos', element: <ProductsPage /> }] },
