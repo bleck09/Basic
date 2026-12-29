@@ -18,7 +18,7 @@ export function PageHeader({ title, subtitle, onBack }: { title: string; subtitl
         {subtitle && <p className="truncate text-xs font-semibold opacity-90">{subtitle}</p>}
         <h2 className="truncate text-xl font-bold">{title}</h2>
       </div>
-      <img src={appConfig.illustration} alt="" className="mr-1 size-12 shrink-0 -rotate-6 rounded-control shadow-lg ring-2 ring-on-primary/30" />
+      <img src={appConfig.illustration} alt="" className="mr-1 w-20 shrink-0 drop-shadow-lg" />
     </section>
   )
 }

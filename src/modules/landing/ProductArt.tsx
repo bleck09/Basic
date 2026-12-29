@@ -1,3 +1,4 @@
+import { appConfig } from '@/config/app'
 import { cn } from '@/lib/cn'
 
 /** Emblema del producto (un corte de carne) sobre los colores del sistema. */
@@ -13,11 +14,7 @@ export function ProductArt({ className }: { className?: string }) {
   )
 }
 
-/** El emblema dentro de un cuadro de color, para usar como logo. */
+/** El logo del negocio. */
 export function BrandMark() {
-  return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-linear-to-br from-primary to-accent p-1">
-      <ProductArt className="w-full" />
-    </span>
-  )
+  return <img src={appConfig.logo} alt="" className="size-10 shrink-0 rounded-control" />
 }

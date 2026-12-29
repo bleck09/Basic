@@ -1,8 +1,8 @@
 // Marca del sistema: edita brand.json y el logo, y ejecuta `npm run brand`.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 
-const logo = 'src/assets/logos/logo-mark.svg'
+const logo = 'src/assets/logos/chuletona-icono.webp'
 const brand = JSON.parse(readFileSync('brand.json', 'utf8'))
 
 function replace(file, pattern, value) {
@@ -18,8 +18,8 @@ replace('index.html', /<title>.*<\/title>/, `<title>${brand.name}</title>`)
 replace('index.html', /(name="theme-color" content=")[^"]*/, `$1${brand.color}`)
 
 // Iconos. `full` = fondo hasta el borde: Android lo recorta y iPhone no admite transparencia.
-const svg = readFileSync(logo)
-const draw = (size) => sharp(svg, { density: (72 * size) / 32 }).resize(size, size, { fit: 'contain', background: '#0000' })
+const source = readFileSync(logo)
+const draw = (size) => sharp(source).resize(size, size, { fit: 'contain', background: '#0000' })
 
 async function icon(name, size, full) {
   const image = full
@@ -29,9 +29,9 @@ async function icon(name, size, full) {
 }
 
 mkdirSync('public/icons', { recursive: true })
-copyFileSync(logo, 'public/favicon.svg')
-await icon('icon-192', 192)
-await icon('icon-512', 512)
+await draw(96).webp().toFile('public/favicon.webp')
+await icon('icon-192', 192, true)
+await icon('icon-512', 512, true)
 await icon('icon-maskable-512', 512, true)
 await icon('apple-touch-icon', 180, true)
 

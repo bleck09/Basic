@@ -7,8 +7,8 @@
 
   /* ===== 60-30-10: normalmente solo se cambian estas líneas ===== */
   --color-neutral: #64748b; /* 60 %: fondos, bordes y textos */
-  --color-primary: #3275bd; /* 30 %: menú, banners, botón principal */
-  --color-accent: #17806f; /* 10 %: detalles que deben destacar */
+  --color-primary: #6d1130; /* 30 %: menú, banners, botón principal */
+  --color-accent: #a3264a; /* 10 %: detalles que deben destacar */
 
   /* Estados (solo para indicar éxito o peligro) */
   --color-success: #15803d;

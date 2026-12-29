@@ -1,14 +1,15 @@
 // TODO lo que muestra la página de inicio está aquí. Es un ejemplo inventado de
 // carnicería: para otro negocio cambia textos, fotos, colores, mapa y redes.
+import { appConfig } from '@/config/app'
 import { asset } from '@/lib/asset'
 import type { IconName } from '@/components/atoms/Icon'
 import type { SocialName } from '@/components/atoms/SocialIcon'
 
 export const brand = {
-  name: 'La Buena Res',
+  name: 'Chuletona',
   subtitle: 'Carnicería',
   /** Logo del negocio; vacío = dibujo del producto. */
-  logo: '',
+  logo: appConfig.logo,
 }
 
 export const sections = [
@@ -20,17 +21,17 @@ export const sections = [
 ]
 
 export const hero = {
-  badge: 'Carne fresca cada día',
+  badge: 'Por mayor y menor',
   title: 'El mejor corte para',
   highlight: 'tu mesa',
-  text: 'Res, cerdo y pollo, cortados a tu gusto.',
+  text: 'Res, cerdo y pollo. Por mayor y menor.',
   /** Foto del producto; vacío = dibujo. */
   image: '',
 }
 
 export const about = {
   title: 'Nosotros',
-  text: 'Carnicería de barrio: atención cercana y carne del día.',
+  text: 'Carne del día, por mayor y menor.',
   points: [
     { icon: 'check', title: 'Fresco', text: 'Llega cada mañana.' },
     { icon: 'user', title: 'A tu gusto', text: 'Cortamos como pidas.' },
@@ -72,9 +73,9 @@ export const location = {
 
 /** Redes del negocio: pega el enlace de cada una; las vacías no se muestran. */
 export const social: { name: SocialName; label: string; url: string; color: string }[] = [
-  { name: 'facebook', label: 'Facebook', url: 'https://www.facebook.com', color: 'bg-facebook' },
-  { name: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com', color: 'bg-tiktok' },
-  { name: 'instagram', label: 'Instagram', url: 'https://www.instagram.com', color: 'bg-instagram' },
+  { name: 'facebook', label: 'Facebook', url: '', color: 'bg-facebook' },
+  { name: 'tiktok', label: 'TikTok', url: '', color: 'bg-tiktok' },
+  { name: 'instagram', label: 'Instagram', url: '', color: 'bg-instagram' },
 ]
 
 /** Zonas de reparto; x, y son su posición en el mapa dibujado (en %). */

@@ -243,7 +243,7 @@ export function LandingPage() {
           </div>
 
       <footer className="bg-linear-to-r from-primary to-accent px-5 pt-10 pb-24 text-center text-on-primary">
-        <p className="text-xl font-bold uppercase">{brand.name}</p>
+        <img src={appConfig.fullLogo} alt={brand.name} loading="lazy" className="mx-auto mb-3 w-72 drop-shadow-xl" />
         <p className="text-sm">
           {appConfig.company.address} · {appConfig.company.phone}
         </p>

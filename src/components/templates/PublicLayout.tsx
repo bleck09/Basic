@@ -5,8 +5,7 @@ import { Icon } from '@/components/atoms/Icon'
 import { Logo } from '@/components/atoms/Logo'
 import { cn } from '@/lib/cn'
 import { useAuth } from '@/modules/auth/useAuth'
-import { brand, sections } from '@/modules/landing/content'
-import { BrandMark } from '@/modules/landing/ProductArt'
+import { sections } from '@/modules/landing/content'
 
 const watchScroll = (notify: () => void) => {
   window.addEventListener('scroll', notify, { passive: true })
@@ -35,11 +34,7 @@ export function PublicLayout() {
         <div className={cn('mx-auto rounded-3xl border transition-all duration-500', floating ? 'max-w-4xl border-border bg-surface/95 shadow-xl backdrop-blur' : 'max-w-full border-transparent')}>
           <div className="flex items-center gap-2 px-3 py-2 md:px-5">
             <Link to="/" className="mr-auto">
-              <Logo
-                name={brand.name}
-                subtitle={brand.subtitle}
-                mark={brand.logo ? <img src={brand.logo} alt="" className="size-10 rounded-control" /> : <BrandMark />}
-              />
+              <Logo />
             </Link>
             <nav aria-label="Secciones" className="mr-2 hidden items-center gap-1 md:flex">
               {links}

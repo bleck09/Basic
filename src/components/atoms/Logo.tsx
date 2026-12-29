@@ -1,24 +1,16 @@
-import type { ReactNode } from 'react'
 import { appConfig } from '@/config/app'
 import { cn } from '@/lib/cn'
 
-interface Props {
-  /** Para fondos de color. */
-  light?: boolean
-  name?: string
-  subtitle?: string
-  /** Sustituye a la imagen del sistema. */
-  mark?: ReactNode
-}
+/** Logo con el nombre. `light` = sobre fondo de color; si no, sobre la barra clara. */
+export function Logo({ light }: { light?: boolean }) {
+  if (light) return <img src={appConfig.fullLogo} alt={appConfig.name} className="mx-auto mt-2 w-full max-w-40 shrink-0 drop-shadow-lg" />
 
-export function Logo({ light, name = appConfig.name, subtitle = appConfig.subtitle, mark }: Props) {
+  // En modo oscuro la barra es oscura y necesita la versión de letras blancas.
+  const size = 'h-12 w-auto md:h-14'
   return (
-    <span className="flex items-center gap-3">
-      {mark ?? <img src={appConfig.logo} alt="" className={cn('size-10', light && 'rounded-control ring-2 ring-on-primary/50')} />}
-      <span>
-        <span className="block text-base leading-tight font-bold whitespace-nowrap uppercase md:text-lg">{name}</span>
-        <span className={cn('block text-xs font-semibold tracking-wider uppercase', light ? 'text-on-primary/80' : 'text-muted')}>{subtitle}</span>
-      </span>
-    </span>
+    <>
+      <img src={appConfig.fullLogoLight} alt={appConfig.name} className={cn(size, 'in-data-[theme=dark]:hidden')} />
+      <img src={appConfig.fullLogo} alt={appConfig.name} className={cn(size, 'hidden in-data-[theme=dark]:block')} />
+    </>
   )
 }

@@ -13,11 +13,8 @@ function Welcome({ title, to, action, className }: { title: string; to?: string;
     <div className={cn('relative flex flex-col items-center justify-center gap-4 overflow-hidden bg-linear-to-br from-primary to-accent p-6 text-center text-on-primary', className)}>
       <span aria-hidden className="absolute -top-12 -left-12 size-40 rounded-full bg-on-primary/10" />
       <span aria-hidden className="absolute -right-10 -bottom-16 size-48 rounded-full bg-on-primary/10" />
-      <img src={appConfig.logo} alt="" className="relative size-16 rounded-card shadow-xl ring-4 ring-on-primary/30 md:size-24" />
-      <div className="relative">
-        <p className="text-2xl font-bold md:text-3xl">{title}</p>
-        <p className="text-sm font-semibold tracking-widest uppercase opacity-90">{appConfig.name}</p>
-      </div>
+      <img src={appConfig.fullLogo} alt={appConfig.name} className="relative w-full max-w-72 drop-shadow-xl" />
+      <p className="relative text-2xl font-bold md:text-3xl">{title}</p>
       {to && (
         <Link to={to} className={cn('relative', actionStyle)}>
           {action}

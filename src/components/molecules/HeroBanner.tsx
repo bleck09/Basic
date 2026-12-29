@@ -21,7 +21,7 @@ export function HeroBanner({ label, value, caption, children }: Props) {
         </p>
         {children && <div className="mt-3">{children}</div>}
       </div>
-      <img src={appConfig.illustration} alt="" className="size-20 shrink-0 -rotate-6 rounded-card shadow-xl ring-4 ring-on-primary/30 sm:mr-4 sm:size-28" />
+      <img src={appConfig.illustration} alt="" className="w-28 shrink-0 drop-shadow-xl sm:mr-4 sm:w-48" />
     </section>
   )
 }

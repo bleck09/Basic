@@ -1,9 +1,9 @@
 {
-  "name": "Basic",
-  "shortName": "Basic",
-  "description": "Sistema de gestión",
-  "color": "#3275bd",
-  "accent": "#17806f",
-  "base": "/Basic/",
+  "name": "Chuletona",
+  "shortName": "Chuletona",
+  "description": "Carnes por mayor y menor",
+  "color": "#6d1130",
+  "accent": "#a3264a",
+  "base": "/chuletona-web/",
   "repo": ""
 }

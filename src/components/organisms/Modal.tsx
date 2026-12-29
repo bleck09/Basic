@@ -45,7 +45,7 @@ export function Modal({ title, onClose, children, centered, icon }: Props) {
       {centered ? (
         <>
           <div className="-mx-6 -mt-6 h-24 bg-linear-to-r from-primary to-accent" />
-          <img src={appConfig.logo} alt="" className="relative mx-auto -mt-10 mb-4 size-20 rounded-card shadow-lg ring-4 ring-surface" />
+          <img src={appConfig.logo} alt="" className="relative mx-auto -mt-16 mb-2 size-28 drop-shadow-lg" />
           <h2 id={titleId} className="mb-3 text-center text-xl font-bold">
             {title}
           </h2>

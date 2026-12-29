@@ -1,14 +1,14 @@
 {
-  "name": "Basic",
-  "short_name": "Basic",
-  "description": "Sistema de gestión",
+  "name": "Chuletona",
+  "short_name": "Chuletona",
+  "description": "Carnes por mayor y menor",
   "lang": "es",
   "id": "app",
   "start_url": "app",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#3275bd",
+  "theme_color": "#6d1130",
   "background_color": "#ffffff",
   "icons": [
     {

@@ -4,7 +4,7 @@
 const SCOPE = new URL(self.registration.scope).pathname
 const CACHE = `app-v1:${SCOPE}`
 // Rutas relativas a donde está este archivo.
-const SHELL = ['./', 'manifest.webmanifest', 'favicon.svg', 'icons/icon-192.png']
+const SHELL = ['./', 'manifest.webmanifest', 'favicon.webp', 'icons/icon-192.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

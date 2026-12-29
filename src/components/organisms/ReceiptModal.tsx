@@ -31,9 +31,8 @@ export function ReceiptModal({ receipt, onClose }: { receipt: Receipt; onClose: 
     <Modal title={`Nota de venta ${receipt.number}`} icon="printer" onClose={onClose}>
       <div className="space-y-3 rounded-card border border-border p-4 text-sm">
         <div className="flex items-center gap-3 border-b border-border pb-3">
-          <img src={appConfig.logo} alt="" className="size-10" />
-          <div>
-            <p className="font-bold">{appConfig.name}</p>
+          <img src={appConfig.fullLogoLight} alt={appConfig.name} className="w-40" />
+          <div className="ml-auto">
             <p className="text-xs text-muted">{shortDate(receipt.date)}</p>
           </div>
         </div>
