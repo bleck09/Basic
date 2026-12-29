@@ -64,11 +64,12 @@ export async function addSale(sale: Omit<Sale, 'number' | 'createdAt' | 'voided'
 }
 
 /** Anula la venta y devuelve la carne al inventario (una sola vez). */
-export async function voidSale(number: string) {
+export async function voidSale(number: string, voidReason: string, voidedBy: string) {
+  const change = { voided: true, voidReason, voidedBy }
   if (isDemoMode) {
     const found = demo.find((s) => s.number === number && !s.voided)
     if (!found) return
-    demo = demo.map((s) => (s.number === number ? { ...s, voided: true } : s))
+    demo = demo.map((s) => (s.number === number ? { ...s, ...change } : s))
     moveDemoStock(found.lines, 1)
     if (found.customerId) moveDemoBalance(found.customerId, -found.total)
     return
@@ -77,7 +78,7 @@ export async function voidSale(number: string) {
     const ref = doc(table(), number)
     const found = (await tx.get(ref)).data() as Sale | undefined
     if (!found || found.voided) return
-    tx.update(ref, { voided: true })
+    tx.update(ref, change)
     moveStock(tx, found.lines, 1)
     if (found.customerId) moveBalance(tx, found.customerId, -found.total)
   }).catch(fail)

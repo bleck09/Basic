@@ -22,6 +22,8 @@ export interface Purchase {
   lines: StockLine[]
   createdAt: number
   voided: boolean
+  voidReason?: string
+  voidedBy?: string
 }
 
 export interface Supplier {
@@ -29,6 +31,31 @@ export interface Supplier {
   id: string
   name: string
   phone: string
+  /** Ya no se le compra; se puede volver a habilitar. */
+  disabled?: boolean
+}
+
+export const lossReasons = ['Hueso', 'Grasa', 'Se dañó', 'Otro'] as const
+export type LossReason = (typeof lossReasons)[number]
+
+/** Carne que se perdió y no se pudo vender. */
+export interface Loss {
+  id: string
+  productId: string
+  name: string
+  unit: string
+  quantity: number
+  reason: LossReason
+  /** Lo que se habría cobrado, a precio por menor. */
+  value: number
+  /** AAAA-MM-DD */
+  date: string
+  seller: string
+  sellerId: string
+  createdAt: number
+  voided: boolean
+  voidReason?: string
+  voidedBy?: string
 }
 
 /** Existencias por id de producto. */

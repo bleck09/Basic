@@ -1,9 +1,10 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore'
 import { firebase, isDemoMode } from '@/lib/firebase'
 import { defaultCategories, emptyProduct, starterNames, type Product } from './types'
 
 let demo: Product[] = []
 let demoCategories = defaultCategories
+let demoHidden: string[] = []
 const table = () => collection(firebase().db, 'products')
 /** Las categorías van juntas en un solo documento. */
 const categoriesDoc = () => doc(firebase().db, 'catalog', 'categories')
@@ -37,14 +38,6 @@ export async function saveProduct(product: Product) {
   await setDoc(doc(table(), id), { ...data, updatedAt: Date.now() }).catch(fail)
 }
 
-export async function removeProduct(id: string) {
-  if (isDemoMode) {
-    demo = demo.filter((d) => d.id !== id)
-    return
-  }
-  await deleteDoc(doc(table(), id)).catch(fail)
-}
-
 export const loadStarter = () => saveProducts(starterNames.map((name) => ({ ...emptyProduct, name })))
 
 export async function listCategories(): Promise<string[]> {
@@ -52,15 +45,30 @@ export async function listCategories(): Promise<string[]> {
   return (await getDoc(categoriesDoc())).data()?.names ?? defaultCategories
 }
 
+export async function listHiddenCategories(): Promise<string[]> {
+  if (isDemoMode) return demoHidden
+  return (await getDoc(categoriesDoc())).data()?.hidden ?? []
+}
+
+/** Deshabilitar no borra nada: se puede volver a habilitar. */
+export async function saveHiddenCategories(names: string[], hidden: string[]) {
+  if (isDemoMode) {
+    demoHidden = hidden
+    return
+  }
+  await setDoc(categoriesDoc(), { names, hidden }).catch(fail)
+}
+
 /** Guarda la lista y, si se cambió un nombre, lo cambia también en sus productos. */
-export async function saveCategories(names: string[], renamed: Product[] = []) {
+export async function saveCategories(names: string[], renamed: Product[] = [], hidden?: string[]) {
   if (isDemoMode) {
     demoCategories = names
+    if (hidden) demoHidden = hidden
     if (renamed.length) await saveProducts(renamed)
     return
   }
   const batch = writeBatch(firebase().db)
-  batch.set(categoriesDoc(), { names })
+  batch.set(categoriesDoc(), { names, ...(hidden && { hidden }) }, { merge: true })
   for (const { id, ...data } of renamed) batch.set(doc(table(), id), { ...data, updatedAt: Date.now() })
   await batch.commit().catch(fail)
 }

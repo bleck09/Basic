@@ -2,7 +2,7 @@ import { addDays, fromISO, shortDate, today, toISO } from '@/lib/dates'
 import { money } from '@/lib/money'
 import { receiptTotal } from '@/lib/receipt'
 import type { Abono } from '@/modules/credits/types'
-import type { Purchase, StockLine } from '@/modules/inventory/types'
+import type { Loss, Purchase, StockLine } from '@/modules/inventory/types'
 import { totals, type Sale } from '@/modules/sales/types'
 import { result, type Closing } from './types'
 
@@ -25,14 +25,15 @@ interface Data {
   purchases: Purchase[]
   closings: Closing[]
   abonos: Abono[]
+  losses: Loss[]
 }
 
 const hour = (time: number) => new Date(time).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
 const cut = (l: Pick<StockLine, 'quantity' | 'unit' | 'name'>) => `${l.quantity} ${l.unit ?? ''} ${l.name}`
 
 /** Un bloque por cada fecha del periodo, también las que no tuvieron ventas. */
-export function dayByDay({ from, to, sales, purchases, closings, abonos }: Data): DayReport[] {
-  const dates = [...sales, ...purchases, ...closings].map((x) => x.date).sort()
+export function dayByDay({ from, to, sales, purchases, closings, abonos, losses }: Data): DayReport[] {
+  const dates = [...sales, ...purchases, ...closings, ...losses].map((x) => x.date).sort()
   const first = from || dates[0]
   const limit = to || dates[dates.length - 1]
   if (!first || !limit) return []
@@ -54,7 +55,8 @@ export function dayByDay({ from, to, sales, purchases, closings, abonos }: Data)
     const bought = purchases.filter((p) => p.date === date && !p.voided)
     const closing = closings.find((c) => c.date === date)
     const paid = abonos.filter((a) => a.date === date && !a.voided)
-    if (!sold.length && !bought.length && !closing && !paid.length) {
+    const wasted = losses.filter((l) => l.date === date && !l.voided)
+    if (!sold.length && !bought.length && !closing && !paid.length && !wasted.length) {
       idle.push(day)
       continue
     }
@@ -75,6 +77,7 @@ export function dayByDay({ from, to, sales, purchases, closings, abonos }: Data)
       info.push(['Cobrado por QR', money(sum.qr)])
       if (credit) info.push(['Fiado', money(credit)])
       if (paid.length) info.push(['Abonos de fiados', paid.map((a) => `${a.customer} ${money(a.amount)}`).join(', ')])
+      if (wasted.length) info.push(['Merma', wasted.map((l) => `${cut(l)} (${l.reason})`).join(', ')])
       if (closing) {
         if (closing.out) info.push(['Gastos', `${money(closing.out)}${closing.note ? ` · ${closing.note}` : ''}`])
         info.push(['Cerró la caja', `${closing.seller} · ${hour(closing.createdAt)}`])

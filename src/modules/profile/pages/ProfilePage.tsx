@@ -77,9 +77,8 @@ export function ProfilePage() {
           {profile.cover ? (
             <img src={profile.cover} alt="" className="size-full object-cover" />
           ) : (
-            <p className="flex items-center gap-2 text-xl font-bold text-on-primary md:gap-4 md:text-4xl">
-              <img src={appConfig.logo} alt="" className="size-8 md:size-16" /> {appConfig.name}
-            </p>
+            // Deja libre abajo, donde se monta la foto.
+            <img src={appConfig.fullLogo} alt={appConfig.name} className="absolute inset-0 size-full object-contain px-12 pt-2 pb-8 md:pt-3 md:pb-14" />
           )}
           <FileButton className="absolute top-2 right-2 md:top-3 md:right-3" onFile={(file) => setCropping({ kind: 'cover', file })}>
             <Icon name="camera" /> <span className="sr-only md:not-sr-only">Editar portada</span>

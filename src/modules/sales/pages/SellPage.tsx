@@ -34,6 +34,7 @@ import { ProductFilters } from '@/modules/products/ProductFilters'
 import { ProductThumb } from '@/modules/products/ProductThumb'
 import { ProductTile } from '@/modules/products/ProductTile'
 import type { Product } from '@/modules/products/types'
+import { useHiddenCategories } from '@/modules/products/useHiddenCategories'
 import { useProductFilter } from '@/modules/products/useProductFilter'
 import { addSale } from '../salesApi'
 import { lineFor } from '../types'
@@ -58,7 +59,8 @@ export function SellPage() {
   const isDesktop = useIsDesktop()
   const [viewing, setViewing] = useState(false)
 
-  const available = data.filter((p) => p.active)
+  const hidden = useHiddenCategories()
+  const available = data.filter((p) => p.active && !hidden.includes(p.category))
   const filter = useProductFilter(available)
   /** Cuánto lleva una cuenta de un corte, sumando sus líneas. */
   const sumOf = (list: Item[], productId: string) => amount(list.filter((i) => i.productId === productId).reduce((total, i) => total + i.quantity, 0))
@@ -241,10 +243,12 @@ export function SellPage() {
               tabs={orders.map((o, i) => ({ value: String(o.id), label: o.customer.trim() || `Cuenta ${i + 1}`, icon: 'cart', note: orderTotal(o) > 0 ? money(orderTotal(o)) : undefined }))}
             />
           </div>
-          <button type="button" onClick={add} className="flex shrink-0 items-center gap-2 border-l border-border px-4 py-2 text-xs font-bold text-primary">
-            <Icon name="users" />
-            Nueva
-          </button>
+          <div className="flex shrink-0 items-center border-l border-border px-3">
+            <Button className="gap-2 rounded-full! font-bold!" onClick={add}>
+              <Icon name="plus" />
+              Nueva
+            </Button>
+          </div>
         </div>
       </section>
 

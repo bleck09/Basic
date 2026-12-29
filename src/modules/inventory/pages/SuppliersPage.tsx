@@ -1,38 +1,39 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Alert } from '@/components/atoms/Alert'
+import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { ButtonGroup } from '@/components/atoms/ButtonGroup'
-import { IconButton } from '@/components/atoms/IconButton'
 import { Input } from '@/components/atoms/Input'
-import { Card } from '@/components/molecules/Card'
-import { EmptyState } from '@/components/molecules/EmptyState'
 import { FormField } from '@/components/molecules/FormField'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { Loading } from '@/components/molecules/Loading'
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog'
+import { DataTable } from '@/components/organisms/DataTable'
 import { Modal } from '@/components/organisms/Modal'
 import { toast } from '@/lib/toast'
-import { listSuppliers, removeSupplier, saveSupplier } from '../purchasesApi'
+import { listSuppliers, saveSupplier } from '../purchasesApi'
 import type { Supplier } from '../types'
 
-type Dialog = { type: 'edit' | 'delete'; supplier: Supplier } | null
-
 export function SuppliersPage() {
-  const [dialog, setDialog] = useState<Dialog>(null)
+  /** `id` vacío = proveedor nuevo. */
+  const [editing, setEditing] = useState<Supplier | null>(null)
   const client = useQueryClient()
   const { data = [], isPending, isError } = useQuery({ queryKey: ['suppliers'], queryFn: listSuppliers })
   const done = (message: string) => {
     toast.success(message)
-    setDialog(null)
+    setEditing(null)
     return client.invalidateQueries({ queryKey: ['suppliers'] })
   }
-  const remove = useMutation({ mutationFn: (s: Supplier) => removeSupplier(s.id), onSuccess: () => done('Proveedor eliminado') })
+  const toggle = useMutation({
+    mutationFn: (s: Supplier) => saveSupplier({ ...s, disabled: !s.disabled }),
+    onSuccess: (_, s) => done(s.disabled ? `${s.name} habilitado` : `${s.name} deshabilitado`),
+    onError: (error) => toast.error(error.message),
+  })
 
   return (
     <div className="space-y-4">
-      <HeroBanner label="Proveedores" value={data.length} caption="registrados">
-        <Button variant="secondary" onClick={() => setDialog({ type: 'edit', supplier: { id: '', name: '', phone: '' } })}>
+      <HeroBanner label="Proveedores" value={data.filter((s) => !s.disabled).length} caption="activos">
+        <Button variant="secondary" onClick={() => setEditing({ id: '', name: '', phone: '' })}>
           Nuevo proveedor
         </Button>
       </HeroBanner>
@@ -42,39 +43,32 @@ export function SuppliersPage() {
       ) : isPending ? (
         <Loading />
       ) : (
-        <Card title="Lista">
-          {!data.length ? (
-            <EmptyState title="Sin proveedores" icon="user" />
-          ) : (
-            <ul className="divide-y divide-border">
-              {data.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 py-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{s.name}</span>
-                    <span className="text-xs text-muted">{s.phone || 'Sin celular'}</span>
-                  </span>
-                  <IconButton icon="edit" label={`Editar ${s.name}`} onClick={() => setDialog({ type: 'edit', supplier: s })} />
-                  <IconButton icon="trash" tone="danger" label={`Eliminar ${s.name}`} onClick={() => setDialog({ type: 'delete', supplier: s })} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )}
-
-      {dialog?.type === 'edit' && <SupplierModal supplier={dialog.supplier} onSaved={() => done('Proveedor guardado')} onClose={() => setDialog(null)} />}
-      {dialog?.type === 'delete' && (
-        <ConfirmDialog
-          title="¿Eliminar proveedor?"
-          message={dialog.supplier.name}
-          confirmLabel="Eliminar"
-          confirmIcon="trash"
-          busy={remove.isPending}
-          error={remove.error?.message}
-          onConfirm={() => remove.mutate(dialog.supplier)}
-          onClose={() => setDialog(null)}
+        <DataTable
+          title="Lista"
+          rows={data}
+          rowKey={(s) => s.id}
+          columns={[
+            { header: 'Nombre', value: (s) => s.name },
+            { header: 'Celular', value: (s) => s.phone || '—' },
+            {
+              header: 'Estado',
+              wide: true,
+              value: (s) => (s.disabled ? 'Deshabilitado' : 'Activo'),
+              render: (s) => <Badge tone={s.disabled ? 'danger' : 'success'}>{s.disabled ? 'Deshabilitado' : 'Activo'}</Badge>,
+            },
+          ]}
+          actions={(s) => [
+            { label: `Editar ${s.name}`, icon: 'edit', onClick: () => setEditing(s) },
+            s.disabled
+              ? { label: `Habilitar ${s.name}`, icon: 'power', onClick: () => toggle.mutate(s) }
+              : { label: `Deshabilitar ${s.name}`, icon: 'power', tone: 'danger', onClick: () => toggle.mutate(s) },
+          ]}
+          searchPlaceholder="Buscar proveedor"
+          exportName="Proveedores"
         />
       )}
+
+      {editing && <SupplierModal supplier={editing} onSaved={() => done('Proveedor guardado')} onClose={() => setEditing(null)} />}
     </div>
   )
 }

@@ -9,10 +9,11 @@ export interface RankingItem {
 }
 
 // Posición en el podio: 2º a la izquierda, 1º al centro, 3º a la derecha.
+// Las tres llevan lo mismo adentro; el relleno de abajo arma la grada.
 const podium = [
-  { box: 'order-2 border-gold bg-linear-to-b from-gold/45 to-gold/10 pb-8', badge: 'bg-gold' },
-  { box: 'order-1 mt-6 border-silver bg-linear-to-b from-silver/50 to-silver/10', badge: 'bg-silver' },
-  { box: 'order-3 mt-10 border-bronze bg-linear-to-b from-bronze/40 to-bronze/10', badge: 'bg-bronze' },
+  { box: 'order-2 border-gold bg-linear-to-b from-gold/45 to-gold/10 pb-14', badge: 'bg-gold' },
+  { box: 'order-1 border-silver bg-linear-to-b from-silver/50 to-silver/10 pb-8', badge: 'bg-silver' },
+  { box: 'order-3 border-bronze bg-linear-to-b from-bronze/40 to-bronze/10 pb-2', badge: 'bg-bronze' },
 ]
 
 function Picture({ item, className }: { item: RankingItem; className: string }) {
@@ -40,7 +41,9 @@ export function TopRanking({ items }: { items: RankingItem[] }) {
                 {i + 1}
               </span>
             </span>
-            <span className="mt-2 line-clamp-2 w-full text-sm font-bold">{item.name}</span>
+            <span className="mt-2 flex min-h-10 w-full items-center justify-center text-sm font-bold">
+              <span className="line-clamp-2">{item.name}</span>
+            </span>
             <span className="text-xs text-muted">{item.detail}</span>
             <span className="text-sm font-bold">{item.value}</span>
           </li>

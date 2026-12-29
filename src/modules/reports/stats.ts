@@ -20,6 +20,11 @@ export function byDay(sales: Sale[], from?: string, to?: string) {
   return days.slice(-31)
 }
 
+/** Mermas agrupadas por corte, las que más cuestan primero. */
+export function lossByCut(losses: { name: string; unit: string; quantity: number; value: number }[]) {
+  return topCuts([{ voided: false, lines: losses.map((l) => ({ name: l.name, unit: l.unit, quantity: l.quantity, total: l.value })) }])
+}
+
 /** Cortes por dinero (vendido o comprado); con la foto del producto si la tiene. */
 export function topCuts(sales: { voided: boolean; lines: (Pick<ReceiptLine, 'name' | 'unit' | 'quantity' | 'total'> & { price?: number })[] }[], products: Product[] = []) {
   const cuts = new Map<string, { quantity: number; total: number; unit: string }>()

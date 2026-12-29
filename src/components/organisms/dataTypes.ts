@@ -3,6 +3,8 @@ import type { IconName } from '@/components/atoms/Icon'
 import type { Tone } from '@/components/atoms/IconButton'
 
 export interface Column<T> {
+  /** Solo en pantallas anchas; en celular no entra. */
+  wide?: boolean
   header: string
   /** Texto de la celda; también se usa para buscar. */
   value: (row: T) => string

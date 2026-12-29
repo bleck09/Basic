@@ -18,13 +18,14 @@ import { shortDate, today } from '@/lib/dates'
 import { money } from '@/lib/money'
 import { toast } from '@/lib/toast'
 import { listAbonos } from '@/modules/credits/creditsApi'
+import { listLosses } from '@/modules/inventory/lossesApi'
 import { listPurchases } from '@/modules/inventory/purchasesApi'
 import { listSales } from '@/modules/sales/salesApi'
 import { totals } from '@/modules/sales/types'
 import { listClosings } from '../closingsApi'
 import { dayByDay } from '../dayReport'
 import { downloadReport, type ReportData, type ReportKind } from '../reportPdf'
-import { byDay, topCuts } from '../stats'
+import { byDay, lossByCut, topCuts } from '../stats'
 
 const kinds: { value: ReportKind; label: string }[] = [
   { value: 'all', label: 'Gráficos y tablas' },
@@ -40,6 +41,8 @@ export function ReportsPage() {
   const sales = useQuery({ queryKey: ['sales', range.from, until], queryFn: () => listSales(range.from, until), placeholderData: keepPreviousData })
   const purchases = useQuery({ queryKey: ['purchases'], queryFn: listPurchases })
   const closings = useQuery({ queryKey: ['closings'], queryFn: listClosings })
+  // Si las mermas fallan (reglas sin publicar), el resto del reporte sigue.
+  const losses = useQuery({ queryKey: ['losses'], queryFn: listLosses })
   const inRange = (date: string) => (!range.from || date >= range.from) && (!until || date <= until)
 
   if (sales.isError || purchases.isError || closings.isError) return <Alert>No se pudieron cargar los reportes.</Alert>
@@ -52,6 +55,9 @@ export function ReportsPage() {
   // Solo los cortes que se anotaron con su precio.
   const costly = topCuts(periodPurchases.map((p) => ({ ...p, lines: p.lines.filter((l) => l.total) })))
   const spent = closings.data.filter((c) => inRange(c.date)).reduce((total, c) => total + c.out, 0)
+  const periodLosses = (losses.data ?? []).filter((l) => !l.voided && inRange(l.date))
+  const lost = periodLosses.reduce((total, l) => total + l.value, 0)
+  const wasted = lossByCut(periodLosses)
   const methods = ['Efectivo', 'QR', 'Mixto', 'Fiado']
     .map((label) => ({ label, value: totals(valid.filter((s) => s.payment === label)).total }))
     .filter((m) => m.value > 0)
@@ -75,6 +81,7 @@ export function ReportsPage() {
         ['Compras', money(bought)],
         ['Gastos', money(spent)],
         ['Queda', money(sum.total - bought - spent)],
+        ['Merma (a precio de venta)', money(lost)],
       ],
       daily: byDay(valid),
       payments: methods,
@@ -109,6 +116,11 @@ export function ReportsPage() {
         },
         { title: 'Productos vendidos', head: ['Producto', 'Cantidad', 'Vendido'], body: sold.map((c) => [c.name, c.detail, c.value]) },
         {
+          title: 'Mermas',
+          head: ['Fecha', 'Producto', 'Cantidad', 'Motivo', 'Valor', 'Anotó'],
+          body: periodLosses.map((l) => [shortDate(l.date), l.name, `${l.quantity} ${l.unit}`, l.reason, money(l.value), l.seller]),
+        },
+        {
           title: 'Compras',
           head: ['Fecha', 'Proveedor', 'Productos', 'Pagado'],
           body: periodPurchases.map((p) => [shortDate(p.date), p.supplier, p.lines.map((l) => `${l.quantity} ${l.unit ?? ''} ${l.name}`).join(', '), money(p.total)]),
@@ -121,7 +133,7 @@ export function ReportsPage() {
       let data = report()
       if (kind === 'days') {
         const abonos = await listAbonos(range.from || '0000', until || '9999')
-        data = { ...data, days: dayByDay({ from: range.from, to: until, sales: valid, purchases: periodPurchases, closings: closings.data, abonos }) }
+        data = { ...data, days: dayByDay({ from: range.from, to: until, sales: valid, purchases: periodPurchases, closings: closings.data, abonos, losses: periodLosses }) }
       }
       await downloadReport(data, kind)
       toast.success('Archivo descargado')
@@ -178,6 +190,12 @@ export function ReportsPage() {
             <TopRanking items={topCuts(valid)} />
           </Card>
         </>
+      )}
+
+      {wasted.length > 0 && (
+        <Card title={`Merma · ${money(lost)}`}>
+          <TopRanking items={wasted} />
+        </Card>
       )}
 
       {costly.length > 0 && (

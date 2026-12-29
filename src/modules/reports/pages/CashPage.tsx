@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { FROM_LIST } from '@/app/router/useAppHistory'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
+import { Icon } from '@/components/atoms/Icon'
 import { Input } from '@/components/atoms/Input'
 import { Card } from '@/components/molecules/Card'
 import { DatePicker } from '@/components/molecules/DatePicker'
@@ -11,9 +14,8 @@ import { Loading } from '@/components/molecules/Loading'
 import { StatCard } from '@/components/molecules/StatCard'
 import { EmptyState } from '@/components/molecules/EmptyState'
 import { Tabs } from '@/components/molecules/Tabs'
-import { DataTable } from '@/components/organisms/DataTable'
 import { cn } from '@/lib/cn'
-import { shortDate, today } from '@/lib/dates'
+import { today } from '@/lib/dates'
 import { money } from '@/lib/money'
 import { appConfig } from '@/config/app'
 import { toast } from '@/lib/toast'
@@ -24,12 +26,16 @@ import { listSales } from '@/modules/sales/salesApi'
 import { totals } from '@/modules/sales/types'
 import { listClosings, saveClosing } from '../closingsApi'
 import { result, type Closing } from '../types'
-import { ClosingDetail } from './ClosingDetail'
+import { CashMath, CashResult, CashSplit } from './CashSummary'
+import { ClosingList } from './ClosingList'
 
 export function CashPage() {
   const [date, setDate] = useState(today)
-  const [view, setView] = useState<'count' | 'history'>('count')
-  const [viewing, setViewing] = useState<Closing | null>(null)
+  // La pestaña va en la dirección, para volver al historial desde un cierre.
+  const [params, setParams] = useSearchParams()
+  const view = params.get('ver') === 'historial' ? 'history' : 'count'
+  const setView = (next: 'count' | 'history') => setParams(next === 'history' ? { ver: 'historial' } : {}, { replace: true })
+  const navigate = useNavigate()
   const sales = useQuery({ queryKey: ['sales', date, date], queryFn: () => listSales(date, date) })
   const abonos = useQuery({ queryKey: ['payments', date, date], queryFn: () => listAbonos(date, date) })
   const closings = useQuery({ queryKey: ['closings'], queryFn: listClosings })
@@ -82,48 +88,8 @@ export function CashPage() {
       ) : !closings.data.length ? (
         <EmptyState title="Sin cierres" icon="calendar" />
       ) : (
-        <>
-          <DataTable
-            title="Cierres"
-            rows={closings.data}
-            rowKey={(c) => c.date}
-            columns={[
-              { header: 'Fecha', value: (c) => shortDate(c.date) },
-              { header: 'Vendido', value: (c) => money(c.total) },
-              { header: 'Efectivo', value: (c) => money(c.cash) },
-              { header: 'QR', value: (c) => money(c.qr) },
-              { header: 'Fiado', value: (c) => money(c.credit ?? 0) },
-              { header: 'Abrió', value: (c) => money(c.opening) },
-              { header: 'Gastos', value: (c) => money(c.out) },
-              { header: 'En qué', value: (c) => c.note },
-              { header: 'Contado', value: (c) => money(c.counted) },
-              { header: 'Resultado', value: (c) => result(c.difference) },
-              { header: 'Dejó', value: (c) => money(c.left ?? 0) },
-              { header: 'Se llevó', value: (c) => money(c.taken ?? 0) },
-              { header: 'Cerró', value: (c) => c.seller },
-            ]}
-            card={(c) => ({
-              title: shortDate(c.date),
-              icon: 'dollar',
-              subtitle: `${c.seller} · ${result(c.difference)}`,
-              value: money(c.taken ?? c.counted),
-              stats: [
-                { icon: 'bag', label: 'Se llevó', value: money(c.taken ?? 0) },
-                { icon: 'qr', label: 'QR', value: money(c.qr) },
-              ],
-              details: [
-                { icon: 'check', text: result(c.difference) },
-                { icon: 'user', text: c.seller },
-              ],
-            })}
-            cardHeader="Cierre"
-            actions={(c) => [{ label: 'Ver', icon: 'eye', onClick: () => setViewing(c) }]}
-            exportName="Cierres de caja"
-            searchPlaceholder="Buscar cierre"
-          />
-        </>
+        <ClosingList closings={closings.data} onOpen={(c) => navigate(c.date, FROM_LIST)} />
       )}
-      {viewing && <ClosingDetail closing={viewing} onClose={() => setViewing(null)} />}
     </div>
   )
 }
@@ -210,63 +176,56 @@ function CashCount({ date, sum, credit, previous, closing }: CountProps) {
 
   return (
     <Card title="Cerrar caja">
-      <form onSubmit={submit} className="space-y-4">
-        {/* Es lo que quedó del cierre anterior: no se cambia, así un faltante no se puede tapar. */}
-        <FormField label={locked ? 'Quedó del último cierre (Bs)' : 'Con cuánto se abrió (Bs)'}>
-          {(field) => <Input {...field} only="decimal" maxLength={9} readOnly={locked} value={opening} onChange={(e) => setOpening(e.target.value)} />}
-        </FormField>
-        {spending ? (
-          <div className="grid grid-cols-2 gap-3">
-            <FormField label="Gasté (Bs)">
-              {(field) => <Input {...field} autoFocus={!out} only="decimal" maxLength={9} value={out} onChange={(e) => setOut(e.target.value)} />}
+      {/* En PC: a la izquierda lo que se llena y a la derecha la cuenta. En celular, en orden. */}
+      <form onSubmit={submit} className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="contents lg:block lg:space-y-4">
+          {/* Es lo que quedó del cierre anterior: no se cambia, así un faltante no se puede tapar. */}
+          <div className="order-1">
+            <FormField label={locked ? 'Quedó del último cierre (Bs)' : 'Con cuánto se abrió (Bs)'}>
+              {(field) => <Input {...field} only="decimal" maxLength={9} readOnly={locked} value={opening} onChange={(e) => setOpening(e.target.value)} />}
             </FormField>
-            <FormField label="¿En qué?">{(field) => <Input {...field} maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />}</FormField>
           </div>
-        ) : (
-          <Button variant="secondary" className="w-full" onClick={() => setSpending(true)}>
-            Saqué plata para un gasto
-          </Button>
-        )}
-        <div className="space-y-1 rounded-control bg-primary-soft p-3">
-          {/* De dónde sale la cifra, para que se entienda. */}
-          <p className="flex justify-between text-sm">
-            <span>Con lo que se abrió</span>
-            <span>{money(Number(opening))}</span>
-          </p>
-          <p className="flex justify-between text-sm">
-            <span>+ Cobrado en efectivo</span>
-            <span>{money(sum.cash)}</span>
-          </p>
-          {Number(out) > 0 && (
-            <p className="flex justify-between text-sm">
-              <span>− Gastos</span>
-              <span>{money(Number(out))}</span>
-            </p>
-          )}
-          <p className="flex items-center justify-between border-t border-primary/20 pt-1 font-bold">
-            <span>Debe haber</span>
-            <span className="text-2xl text-primary">{money(expected)}</span>
-          </p>
-        </div>
-        <FormField label="Efectivo contado (Bs)" required>
-          {(field) => <Input {...field} only="decimal" maxLength={9} className={cn(field.className, 'text-center text-2xl! font-bold')} value={counted} onChange={(e) => setCounted(e.target.value)} />}
-        </FormField>
-        {counted !== '' && <p className={cn('text-center text-xl font-bold', difference < 0 ? 'text-danger' : 'text-success')}>{result(difference)}</p>}
-        {counted !== '' && (
-          <>
-            <FormField label="Dejar en caja (Bs)" error={taken < 0 ? 'Es más de lo que contaste' : undefined}>
-              {(field) => <Input {...field} only="decimal" maxLength={9} value={keep ?? String(left)} onFocus={(e) => e.target.select()} onChange={(e) => setKeep(e.target.value)} />}
+          <div className="order-2">
+            {spending ? (
+              <div className="grid grid-cols-2 gap-3">
+                <FormField label="Gasté (Bs)">
+                  {(field) => <Input {...field} autoFocus={!out} only="decimal" maxLength={9} value={out} onChange={(e) => setOut(e.target.value)} />}
+                </FormField>
+                <FormField label="¿En qué?">{(field) => <Input {...field} maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />}</FormField>
+              </div>
+            ) : (
+              <Button variant="secondary" className="w-full gap-2" onClick={() => setSpending(true)}>
+                <Icon name="minus" /> Saqué plata para un gasto
+              </Button>
+            )}
+          </div>
+          <div className="order-4">
+            <FormField label="Efectivo contado (Bs)" required>
+              {(field) => <Input {...field} only="decimal" maxLength={9} className={cn(field.className, 'text-center text-2xl! font-bold')} value={counted} onChange={(e) => setCounted(e.target.value)} />}
             </FormField>
-            <p className="flex items-center justify-between rounded-control bg-primary-soft p-3 font-bold">
-              <span>Te llevas</span>
-              <span className="text-2xl text-primary">{money(Math.max(taken, 0))}</span>
-            </p>
-          </>
-        )}
-        {save.isError && <Alert>{save.error.message}</Alert>}
-        <Button type="submit" className="w-full py-3" disabled={counted === '' || taken < 0 || save.isPending}>
-          Cerrar caja
-        </Button>
+          </div>
+          {counted !== '' && (
+            <div className="order-6">
+              <FormField label="Dejar en caja (Bs)" error={taken < 0 ? 'Es más de lo que contaste' : undefined}>
+                {(field) => <Input {...field} only="decimal" maxLength={9} value={keep ?? String(left)} onFocus={(e) => e.target.select()} onChange={(e) => setKeep(e.target.value)} />}
+              </FormField>
+            </div>
+          )}
+        </div>
+
+        <div className="contents lg:block lg:space-y-4">
+          <CashMath className="order-3" opening={Number(opening)} cash={sum.cash} out={Number(out)} expected={expected} />
+          {counted !== '' && <CashResult className="order-5" counted={Number(counted)} difference={difference} />}
+          {counted !== '' && <CashSplit className="order-7" left={Math.max(Math.min(left, Number(counted)), 0)} taken={Math.max(taken, 0)} />}
+          {save.isError && (
+            <div className="order-8">
+              <Alert>{save.error.message}</Alert>
+            </div>
+          )}
+          <Button type="submit" className="order-9 w-full py-3" disabled={counted === '' || taken < 0 || save.isPending}>
+            Cerrar caja
+          </Button>
+        </div>
       </form>
     </Card>
   )

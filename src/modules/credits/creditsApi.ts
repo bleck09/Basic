@@ -66,11 +66,11 @@ export async function addAbono(abono: NewAbono) {
 }
 
 /** Anula un abono mal anotado: la deuda vuelve (una sola vez). */
-export async function voidAbono(id: string) {
+export async function voidAbono(id: string, voidReason: string, voidedBy: string) {
   if (isDemoMode) {
     const found = demoAbonos.find((a) => a.id === id && !a.voided)
     if (!found) return
-    demoAbonos = demoAbonos.map((a) => (a.id === id ? { ...a, voided: true } : a))
+    demoAbonos = demoAbonos.map((a) => (a.id === id ? { ...a, voided: true, voidReason, voidedBy } : a))
     moveDemoBalance(found.customerId, found.amount)
     return
   }
@@ -78,7 +78,7 @@ export async function voidAbono(id: string) {
     const ref = doc(abonos(), id)
     const found = (await tx.get(ref)).data() as Abono | undefined
     if (!found || found.voided) return
-    tx.update(ref, { voided: true })
+    tx.update(ref, { voided: true, voidReason, voidedBy })
     moveBalance(tx, found.customerId, found.amount)
   }).catch(fail)
 }

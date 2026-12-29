@@ -17,6 +17,7 @@ import { listStock } from '@/modules/inventory/stockApi'
 import { StockTag } from '@/modules/inventory/StockTag'
 import { amount, stockLevel } from '@/modules/inventory/types'
 import { listProducts } from '@/modules/products/productsApi'
+import { useHiddenCategories } from '@/modules/products/useHiddenCategories'
 import { productName } from '@/modules/products/types'
 import { byDay, topCuts } from '@/modules/reports/stats'
 import { listSales } from '@/modules/sales/salesApi'
@@ -36,7 +37,8 @@ export function DashboardPage() {
   const abonos = useQuery({ queryKey: ['payments', day, day], queryFn: () => listAbonos(day, day), enabled: sells })
   const customers = useQuery({ queryKey: ['customers'], queryFn: listCustomers, enabled: sells })
   const owed = (customers.data ?? []).reduce((total, c) => total + Math.max(c.balance, 0), 0)
-  const active = data.filter((p) => p.active)
+  const hidden = useHiddenCategories()
+  const active = data.filter((p) => p.active && !hidden.includes(p.category))
   const stock = useQuery({ queryKey: ['stock'], queryFn: listStock, enabled: sells })
   const running = stock.data
     ? active

@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, runTransaction, setDoc, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocs, runTransaction, setDoc, writeBatch } from 'firebase/firestore'
 import { firebase, isDemoMode } from '@/lib/firebase'
 import { moveDemoStock, moveStock } from './stockApi'
 import type { Purchase, Supplier } from './types'
@@ -33,7 +33,7 @@ export async function addPurchase(purchase: Omit<Purchase, 'id' | 'createdAt' | 
 /** Corrige una compra: guarda la nueva y anula la anterior, todo junto. */
 export async function replacePurchase(id: string, purchase: Omit<Purchase, 'id' | 'createdAt' | 'voided'>) {
   if (isDemoMode) {
-    await voidPurchase(id)
+    await voidPurchase(id, 'Se corrigió', '')
     await addPurchase(purchase)
     return
   }
@@ -41,7 +41,7 @@ export async function replacePurchase(id: string, purchase: Omit<Purchase, 'id' 
     const ref = doc(table(), id)
     const found = (await tx.get(ref)).data() as Purchase | undefined
     if (!found || found.voided) return
-    tx.update(ref, { voided: true })
+    tx.update(ref, { voided: true, voidReason: 'Se corrigió' })
     moveStock(tx, found.lines, -1)
     // Conserva su lugar en la lista.
     tx.set(doc(table()), { ...purchase, createdAt: found.createdAt, voided: false })
@@ -50,11 +50,11 @@ export async function replacePurchase(id: string, purchase: Omit<Purchase, 'id' 
 }
 
 /** Anula la compra y descuenta lo que había entrado. */
-export async function voidPurchase(id: string) {
+export async function voidPurchase(id: string, voidReason: string, voidedBy: string) {
   if (isDemoMode) {
     const found = demo.find((p) => p.id === id && !p.voided)
     if (!found) return
-    demo = demo.map((p) => (p.id === id ? { ...p, voided: true } : p))
+    demo = demo.map((p) => (p.id === id ? { ...p, voided: true, voidReason, voidedBy } : p))
     moveDemoStock(found.lines, -1)
     return
   }
@@ -62,7 +62,7 @@ export async function voidPurchase(id: string) {
     const ref = doc(table(), id)
     const found = (await tx.get(ref)).data() as Purchase | undefined
     if (!found || found.voided) return
-    tx.update(ref, { voided: true })
+    tx.update(ref, { voided: true, voidReason, voidedBy })
     moveStock(tx, found.lines, -1)
   }).catch(fail)
 }
@@ -79,12 +79,4 @@ export async function saveSupplier({ id, ...data }: Supplier) {
     return
   }
   await setDoc(id ? doc(suppliers(), id) : doc(suppliers()), data).catch(fail)
-}
-
-export async function removeSupplier(id: string) {
-  if (isDemoMode) {
-    demoSuppliers = demoSuppliers.filter((s) => s.id !== id)
-    return
-  }
-  await deleteDoc(doc(suppliers(), id)).catch(fail)
 }

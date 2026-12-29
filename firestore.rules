@@ -58,6 +58,13 @@ service cloud.firestore {
         && request.resource.data.out is number && validText('note', 120);
     }
 
+    // Anular: nada se edita ni se borra; solo se marca, con su motivo y quién fue.
+    function validVoid() {
+      return isAdmin() && request.resource.data.voided == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided', 'voidReason', 'voidedBy'])
+        && validText('voidReason', 130) && validText('voidedBy', 200);
+    }
+
     match /users/{uid} {
       // Cada uno lee su perfil; admin y super admin leen todos.
       allow get: if signedIn() && request.auth.uid == uid;
@@ -103,7 +110,7 @@ service cloud.firestore {
       allow read: if isSuper();
     }
 
-    // Catálogo: lo ve quien trabaja aquí; lo cambia el admin.
+    // Catálogo: lo ve quien trabaja aquí; lo cambia el admin. No se borra, se deshabilita.
     match /products/{id} {
       allow read: if isActive();
       allow create, update: if isAdmin()
@@ -115,7 +122,6 @@ service cloud.firestore {
         && request.resource.data.wholesaleFrom is number
         && request.resource.data.active is bool
         && validPhoto(request.resource.data.picture);
-      allow delete: if isAdmin();
     }
 
     // QR del banco para cobrar; lo ve quien vende y lo cambia el admin.
@@ -130,8 +136,9 @@ service cloud.firestore {
     match /catalog/categories {
       allow read: if isActive();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['names'])
-        && request.resource.data.names is list && request.resource.data.names.size() <= 50;
+        && request.resource.data.keys().hasOnly(['names', 'hidden'])
+        && request.resource.data.names is list && request.resource.data.names.size() <= 50
+        && request.resource.data.get('hidden', []) is list && request.resource.data.get('hidden', []).size() <= 50;
     }
 
     // Ventas: no se editan ni se borran; solo se pueden anular.
@@ -147,8 +154,7 @@ service cloud.firestore {
         && request.resource.data.get('discount', 0) is number && request.resource.data.get('discount', 0) >= 0
         && request.resource.data.lines is list && request.resource.data.lines.size() > 0 && request.resource.data.lines.size() <= 50
         && request.resource.data.voided == false;
-      allow update: if isAdmin() && request.resource.data.voided == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided']);
+      allow update: if validVoid();
     }
 
     // Numeración de las ventas: solo avanza de uno en uno.
@@ -174,15 +180,16 @@ service cloud.firestore {
         && request.resource.data.total is number && request.resource.data.total > 0
         && request.resource.data.lines is list && request.resource.data.lines.size() > 0 && request.resource.data.lines.size() <= 100
         && request.resource.data.voided == false;
-      allow update: if isAdmin() && request.resource.data.voided == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided']);
+      allow update: if validVoid();
     }
 
+    // Proveedores: no se borran, se deshabilitan.
     match /suppliers/{id} {
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'phone'])
-        && validText('name', 60) && validText('phone', 15);
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'disabled'])
+        && validText('name', 60) && validText('phone', 15)
+        && request.resource.data.get('disabled', false) is bool;
     }
 
     // Clientes con fiado y lo que debe cada uno.
@@ -202,8 +209,20 @@ service cloud.firestore {
         && request.resource.data.amount is number && request.resource.data.amount > 0
         && request.resource.data.method in ['Efectivo', 'QR']
         && request.resource.data.voided == false;
-      allow update: if isAdmin() && request.resource.data.voided == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided']);
+      allow update: if validVoid();
+    }
+
+    // Mermas: no se editan ni se borran; solo se pueden anular.
+    match /losses/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['productId', 'name', 'unit', 'quantity', 'reason', 'value', 'date', 'seller', 'sellerId', 'createdAt', 'voided'])
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.value is number && request.resource.data.value >= 0
+        && request.resource.data.reason in ['Hueso', 'Grasa', 'Se dañó', 'Otro']
+        && request.resource.data.voided == false;
+      allow update: if validVoid();
     }
 
     // Corte de caja: uno por día; corregirlo, solo el super admin.

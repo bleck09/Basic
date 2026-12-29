@@ -23,6 +23,7 @@ import { ProductModal } from '@/modules/products/pages/ProductModal'
 import { listProducts } from '@/modules/products/productsApi'
 import { ProductFilters } from '@/modules/products/ProductFilters'
 import { ProductTile } from '@/modules/products/ProductTile'
+import { useHiddenCategories } from '@/modules/products/useHiddenCategories'
 import { emptyProduct, productName, type Product } from '@/modules/products/types'
 import { useProductFilter } from '@/modules/products/useProductFilter'
 import { addPurchase, listPurchases, listSuppliers, replacePurchase } from '../purchasesApi'
@@ -91,7 +92,9 @@ function PurchaseForm({ purchase }: { purchase?: Purchase }) {
   const [creating, setCreating] = useState<Product | null>(null)
   const [tried, setTried] = useState(false)
 
-  const all = products.data ?? []
+  const hidden = useHiddenCategories()
+  // Lo que ya está en la compra se sigue viendo aunque su categoría esté deshabilitada.
+  const all = (products.data ?? []).filter((p) => !hidden.includes(p.category) || bought[p.id])
   const filter = useProductFilter(all)
   const added = Object.keys(bought).flatMap((key) => all.find((p) => p.id === key) ?? [])
   // El monto es opcional (por si se pagó todo junto). El precio por kg se calcula solo.
@@ -143,7 +146,7 @@ function PurchaseForm({ purchase }: { purchase?: Purchase }) {
 
   /** El producto recién creado entra de una vez a la compra. */
   const created = async () => {
-    const known = new Set(all.map((p) => p.id))
+    const known = new Set((products.data ?? []).map((p) => p.id))
     setCreating(null)
     toast.success('Producto creado')
     const next = (await products.refetch()).data?.find((p) => !known.has(p.id))
@@ -226,7 +229,7 @@ function PurchaseForm({ purchase }: { purchase?: Purchase }) {
             {...field}
             value={supplier}
             onChange={setSupplier}
-            options={[{ value: '', label: 'Sin proveedor' }, ...suppliers.map((s) => ({ value: s.name, label: s.name }))]}
+            options={[{ value: '', label: 'Sin proveedor' }, ...suppliers.filter((s) => !s.disabled || s.name === supplier).map((s) => ({ value: s.name, label: s.name }))]}
           />
         )}
       </FormField>

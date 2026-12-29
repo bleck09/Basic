@@ -23,6 +23,8 @@ export interface Abono {
   seller: string
   sellerId: string
   voided: boolean
+  voidReason?: string
+  voidedBy?: string
 }
 
 export const cents = (value: number) => Math.round(value * 100) / 100

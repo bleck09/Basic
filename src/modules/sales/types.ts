@@ -10,6 +10,9 @@ export interface Sale extends Receipt {
   createdAt: number
   /** Venta anulada: queda en el historial, pero no suma. */
   voided: boolean
+  /** Por qué se anuló y quién lo hizo. */
+  voidReason?: string
+  voidedBy?: string
 }
 
 /** Por mayor desde la cantidad que indica cada producto (si tiene ese precio). */
@@ -33,6 +36,9 @@ export function lineFor(p: Product, quantity: number, special?: number, sameCut 
 
 /** Todo lo que se le rebajó al cliente en una venta. */
 export const rebate = (s: Sale) => s.lines.reduce((total, l) => total + ((l.list ?? l.price) - l.price) * l.quantity + (l.off ?? 0), s.discount ?? 0)
+
+export const saleHour = (sale: Sale) => new Date(sale.createdAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+export const saleItems = (sale: Sale) => sale.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(', ')
 
 /** Lo vendido y el dinero que entró: ventas cobradas más abonos de fiados. */
 export function totals(sales: Sale[], abonos: Abono[] = []) {

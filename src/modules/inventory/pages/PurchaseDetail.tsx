@@ -1,20 +1,24 @@
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { ButtonGroup } from '@/components/atoms/ButtonGroup'
+import { VoidNote } from '@/components/molecules/VoidNote'
 import { Modal } from '@/components/organisms/Modal'
 import { shortDate } from '@/lib/dates'
 import { money } from '@/lib/money'
+import { ProductThumb } from '@/modules/products/ProductThumb'
+import type { Product } from '@/modules/products/types'
 import type { Purchase } from '../types'
 
 interface Props {
   purchase: Purchase
+  products: Product[]
   onEdit: () => void
   onVoid: () => void
   onClose: () => void
 }
 
 /** Qué entró en una compra; desde aquí se corrige o se anula. */
-export function PurchaseDetail({ purchase, onEdit, onVoid, onClose }: Props) {
+export function PurchaseDetail({ purchase, products, onEdit, onVoid, onClose }: Props) {
   // Solo se sabe la rebaja del total si todos los cortes tienen su monto.
   const sum = purchase.lines.every((l) => l.total) ? purchase.lines.reduce((total, l) => total + (l.total ?? 0), 0) : 0
   const off = Math.round((sum - purchase.total) * 100) / 100
@@ -25,11 +29,13 @@ export function PurchaseDetail({ purchase, onEdit, onVoid, onClose }: Props) {
           {shortDate(purchase.date)}
           {purchase.voided && <Badge tone="danger">Anulada</Badge>}
         </p>
+        <VoidNote reason={purchase.voidReason} by={purchase.voidedBy} />
         <ul className="divide-y divide-border">
           {purchase.lines.map((l) => (
-            <li key={l.productId ?? l.name} className="flex justify-between gap-3 py-2">
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{l.name}</span>
+            <li key={l.productId ?? l.name} className="flex items-center gap-3 py-2">
+              <ProductThumb product={products.find((p) => p.id === l.productId)} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{l.name}</span>
                 <span className="text-xs text-muted">
                   {l.quantity} {l.unit}
                   {l.price ? ` × ${money(l.price)}` : ''}

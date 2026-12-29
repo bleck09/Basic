@@ -12,6 +12,7 @@ import { RadioGroup } from '@/components/molecules/RadioGroup'
 import { Modal } from '@/components/organisms/Modal'
 import { listCategories, saveProduct } from '../productsApi'
 import type { Product, Unit } from '../types'
+import { useHiddenCategories } from '../useHiddenCategories'
 
 /** Crear o editar un producto. */
 export function ProductModal({ product, onSaved, onClose }: { product: Product; onSaved: () => void; onClose: () => void }) {
@@ -23,8 +24,11 @@ export function ProductModal({ product, onSaved, onClose }: { product: Product; 
   const [tried, setTried] = useState(false)
   const set = (change: Partial<Product>) => setData((d) => ({ ...d, ...change }))
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: listCategories })
-  // Si la categoría elegida ya no existe, se usa la primera.
-  const category = !categories.length || categories.includes(data.category) ? data.category : categories[0]
+  const hidden = useHiddenCategories()
+  // Las deshabilitadas no se ofrecen, salvo la que el producto ya tenía.
+  const options = categories.filter((c) => !hidden.includes(c) || c === product.category && !!product.id)
+  // Si la categoría elegida no está entre las opciones, se usa la primera.
+  const category = !options.length || options.includes(data.category) ? data.category : options[0]
   const save = useMutation({ mutationFn: saveProduct, onSuccess: onSaved })
 
   const submit = (event: FormEvent) => {
@@ -41,7 +45,7 @@ export function ProductModal({ product, onSaved, onClose }: { product: Product; 
           {(field) => <Input {...field} maxLength={60} value={data.name} onChange={(e) => set({ name: e.target.value })} />}
         </FormField>
         <FormField label="Categoría" icon="grid">
-          {(field) => <ComboBox {...field} value={category} onChange={(category) => set({ category })} options={categories.map((c) => ({ value: c, label: c }))} />}
+          {(field) => <ComboBox {...field} value={category} onChange={(category) => set({ category })} options={options.map((c) => ({ value: c, label: c }))} />}
         </FormField>
         <RadioGroup
           legend="Se vende por"

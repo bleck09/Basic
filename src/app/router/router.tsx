@@ -19,6 +19,7 @@ import { CategoriesPage } from '@/modules/products/pages/CategoriesPage'
 import { ProductsPage } from '@/modules/products/pages/ProductsPage'
 import { ProfilePage } from '@/modules/profile/pages/ProfilePage'
 import { CashPage } from '@/modules/reports/pages/CashPage'
+import { ClosingPage } from '@/modules/reports/pages/ClosingPage'
 import { ReportsPage } from '@/modules/reports/pages/ReportsPage'
 import { RolesPage } from '@/modules/roles/pages/RolesPage'
 import { ResetsPage } from '@/modules/recovery/ResetsPage'
@@ -65,6 +66,7 @@ export const router = createBrowserRouter([
                   { path: 'ventas', element: <SalesPage /> },
                   { path: 'fiados', element: <CreditsPage /> },
                   { path: 'caja', element: <CashPage /> },
+                  { path: 'caja/:date', element: <ClosingPage /> },
                   { path: 'reportes', element: <ReportsPage /> },
                 ],
               },

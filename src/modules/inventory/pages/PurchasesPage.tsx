@@ -3,41 +3,29 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { FROM_LIST } from '@/app/router/useAppHistory'
 import { Alert } from '@/components/atoms/Alert'
-import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { EmptyState } from '@/components/molecules/EmptyState'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { Loading } from '@/components/molecules/Loading'
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog'
-import { DataTable } from '@/components/organisms/DataTable'
-import type { CardInfo } from '@/components/organisms/dataTypes'
+import { RecordList } from '@/components/organisms/RecordList'
+import { VoidModal } from '@/components/organisms/VoidModal'
 import { shortDate, today } from '@/lib/dates'
 import { money } from '@/lib/money'
+import type { TableData } from '@/lib/exportTable'
 import { toast } from '@/lib/toast'
+import { useAuth } from '@/modules/auth/useAuth'
+import { ProductThumb } from '@/modules/products/ProductThumb'
+import { listProducts } from '@/modules/products/productsApi'
 import { listPurchases, voidPurchase } from '../purchasesApi'
 import type { Purchase } from '../types'
 import { PurchaseDetail } from './PurchaseDetail'
 
 const items = (p: Purchase) => p.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(', ')
 
-const card = (p: Purchase): CardInfo => ({
-  title: p.supplier,
-  icon: 'bag',
-  subtitle: shortDate(p.date),
-  value: money(p.total),
-  badge: p.voided ? <Badge tone="danger">Anulada</Badge> : undefined,
-  tags: p.voided
-    ? [
-        <Badge key="voided" tone="danger">
-          Anulada
-        </Badge>,
-      ]
-    : undefined,
-  stats: [{ icon: 'dollar', label: 'Pagado', value: money(p.total) }],
-  details: [
-    { icon: 'box', text: items(p) },
-    { icon: 'calendar', text: shortDate(p.date) },
-  ],
+const exportData = (purchases: Purchase[]): TableData => ({
+  title: 'Compras',
+  headers: ['Fecha', 'Proveedor', 'Entró', 'Pagado', 'Estado', 'Motivo'],
+  rows: purchases.map((p) => [shortDate(p.date), p.supplier, items(p), money(p.total), p.voided ? 'Anulada' : 'Registrada', p.voidReason ?? '']),
 })
 
 export function PurchasesPage() {
@@ -46,6 +34,10 @@ export function PurchasesPage() {
   const [viewing, setViewing] = useState<Purchase | null>(null)
   const [voiding, setVoiding] = useState<Purchase | null>(null)
   const client = useQueryClient()
+  const { user } = useAuth()
+  // Solo para las fotos; si fallan, la lista se ve igual.
+  const products = useQuery({ queryKey: ['products'], queryFn: listProducts }).data ?? []
+  const thumb = (p: Purchase) => <ProductThumb product={products.find((product) => product.id === p.lines[0]?.productId)} />
   const { data = [], isPending, isError } = useQuery({ queryKey: ['purchases'], queryFn: listPurchases })
   const month = today().slice(0, 7)
   const spent = data.filter((p) => !p.voided && p.date.startsWith(month)).reduce((total, p) => total + p.total, 0)
@@ -55,7 +47,10 @@ export function PurchasesPage() {
     setVoiding(null)
     return Promise.all([client.invalidateQueries({ queryKey: ['purchases'] }), client.invalidateQueries({ queryKey: ['stock'] })])
   }
-  const cancel = useMutation({ mutationFn: (p: Purchase) => voidPurchase(p.id), onSuccess: () => done('Compra anulada') })
+  const cancel = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => voidPurchase(id, reason, user?.name ?? ''),
+    onSuccess: () => done('Compra anulada'),
+  })
 
   return (
     <div className="space-y-4">
@@ -72,28 +67,30 @@ export function PurchasesPage() {
       ) : !data.length ? (
         <EmptyState title="Sin compras" icon="bag" />
       ) : (
-        <DataTable
-          title="Compras"
-          rows={data}
-          rowKey={(p) => p.id}
-          columns={[
-            { header: 'Fecha', value: (p) => shortDate(p.date) },
-            { header: 'Proveedor', value: (p) => p.supplier },
-            { header: 'Entró', value: items },
-            { header: 'Pagado', value: (p) => money(p.total) },
-            { header: 'Estado', value: (p) => (p.voided ? 'Anulada' : 'Registrada') },
-          ]}
-          card={card}
-          cardHeader="Compra"
-          actions={(p) => [{ label: 'Ver', icon: 'eye', onClick: () => setViewing(p) }]}
-          exportName="Compras"
-          searchPlaceholder="Buscar compra"
+        <RecordList
+          items={data}
+          tabs={['Registradas', 'Anuladas']}
+          noun="compra"
+          exportData={exportData}
+          onOpen={setViewing}
+          row={(p) => ({
+            key: p.id,
+            thumb: thumb(p),
+            more: p.lines.length - 1,
+            title: p.supplier,
+            subtitle: shortDate(p.date),
+            note: p.voidReason,
+            amount: money(p.total),
+            voided: p.voided,
+            search: `${p.supplier} ${shortDate(p.date)} ${items(p)}`,
+          })}
         />
       )}
 
       {viewing && (
         <PurchaseDetail
           purchase={viewing}
+          products={products}
           onEdit={() => navigate(`${viewing.id}/editar`, FROM_LIST)}
           onVoid={() => {
             setVoiding(viewing)
@@ -103,14 +100,16 @@ export function PurchasesPage() {
         />
       )}
       {voiding && (
-        <ConfirmDialog
-          title="¿Anular compra?"
-          message={`${voiding.supplier} · ${money(voiding.total)}`}
-          confirmLabel="Anular"
+        <VoidModal
+          title={`Anular compra · ${money(voiding.total)}`}
+          reasons={['Devolví la carne', 'Me equivoqué']}
           busy={cancel.isPending}
           error={cancel.error?.message}
-          onConfirm={() => cancel.mutate(voiding)}
-          onClose={() => setVoiding(null)}
+          onConfirm={(reason) => cancel.mutate({ id: voiding.id, reason })}
+          onClose={() => {
+            cancel.reset()
+            setVoiding(null)
+          }}
         />
       )}
     </div>

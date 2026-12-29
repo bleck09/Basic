@@ -3,6 +3,8 @@ const paths = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  power: 'M12 3v9M7 6a8 8 0 1 0 10 0',
   eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.500 6-10 6S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   edit: 'M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',

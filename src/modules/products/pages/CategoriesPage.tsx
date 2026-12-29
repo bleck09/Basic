@@ -1,28 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Alert } from '@/components/atoms/Alert'
+import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { ButtonGroup } from '@/components/atoms/ButtonGroup'
-import { IconButton } from '@/components/atoms/IconButton'
 import { Input } from '@/components/atoms/Input'
-import { Card } from '@/components/molecules/Card'
 import { FormField } from '@/components/molecules/FormField'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { Loading } from '@/components/molecules/Loading'
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog'
+import { DataTable } from '@/components/organisms/DataTable'
 import { Modal } from '@/components/organisms/Modal'
 import { toast } from '@/lib/toast'
-import { listCategories, listProducts, saveCategories } from '../productsApi'
+import { listCategories, listProducts, saveCategories, saveHiddenCategories } from '../productsApi'
 import type { Product } from '../types'
-
-/** `name` vacío = categoría nueva. */
-type Dialog = { type: 'edit' | 'delete'; name: string } | null
+import { useHiddenCategories } from '../useHiddenCategories'
 
 export function CategoriesPage() {
-  const [dialog, setDialog] = useState<Dialog>(null)
+  /** `name` vacío = categoría nueva. */
+  const [editing, setEditing] = useState<{ name: string } | null>(null)
   const client = useQueryClient()
   const categories = useQuery({ queryKey: ['categories'], queryFn: listCategories })
   const products = useQuery({ queryKey: ['products'], queryFn: listProducts })
+  const hidden = useHiddenCategories()
+  const toggle = useMutation({
+    mutationFn: (name: string) => saveHiddenCategories(categories.data ?? [], hidden.includes(name) ? hidden.filter((n) => n !== name) : [...hidden, name]),
+    onSuccess: (_, name) => {
+      toast.success(hidden.includes(name) ? `${name} habilitada` : `${name} deshabilitada`)
+      return client.invalidateQueries({ queryKey: ['categories'] })
+    },
+    onError: (error) => toast.error(error.message),
+  })
 
   if (categories.isError || products.isError) return <Alert>No se pudieron cargar las categorías.</Alert>
   if (categories.isPending || products.isPending) return <Loading />
@@ -31,47 +38,55 @@ export function CategoriesPage() {
   const inCategory = (name: string) => products.data.filter((p) => p.category === name)
   const done = (message: string) => {
     toast.success(message)
-    setDialog(null)
+    setEditing(null)
     return Promise.all([client.invalidateQueries({ queryKey: ['categories'] }), client.invalidateQueries({ queryKey: ['products'] })])
-  }
-  const askDelete = (name: string) => {
-    const used = inCategory(name).length
-    if (used) toast.error(`Tiene ${used} ${used === 1 ? 'producto' : 'productos'}. Cámbialos primero.`)
-    else setDialog({ type: 'delete', name })
   }
 
   return (
     <div className="space-y-4">
-      <HeroBanner label="Categorías" value={names.length} caption="en tu catálogo">
-        <Button variant="secondary" onClick={() => setDialog({ type: 'edit', name: '' })}>
+      <HeroBanner label="Categorías" value={names.length - hidden.length} caption="activas">
+        <Button variant="secondary" onClick={() => setEditing({ name: '' })}>
           Nueva categoría
         </Button>
       </HeroBanner>
 
-      <Card title="Lista">
-        <ul className="divide-y divide-border">
-          {names.map((name) => (
-            <li key={name} className="flex items-center gap-2 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{name}</span>
-                <span className="text-xs text-muted">{inCategory(name).length} {inCategory(name).length === 1 ? 'producto' : 'productos'}</span>
-              </span>
-              <IconButton icon="edit" label={`Editar ${name}`} onClick={() => setDialog({ type: 'edit', name })} />
-              <IconButton icon="trash" tone="danger" label={`Eliminar ${name}`} onClick={() => askDelete(name)} />
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <DataTable
+        title="Lista"
+        rows={names}
+        rowKey={(name) => name}
+        columns={[
+          { header: 'Nombre', value: (name) => name },
+          { header: 'Productos', wide: true, value: (name) => String(inCategory(name).length) },
+          {
+            header: 'Estado',
+            value: (name) => (hidden.includes(name) ? 'Deshabilitada' : 'Activa'),
+            render: (name) => <Badge tone={hidden.includes(name) ? 'danger' : 'success'}>{hidden.includes(name) ? 'Deshabilitada' : 'Activa'}</Badge>,
+          },
+        ]}
+        actions={(name) => [
+          { label: `Editar ${name}`, icon: 'edit', onClick: () => setEditing({ name }) },
+          hidden.includes(name)
+            ? { label: `Habilitar ${name}`, icon: 'power', onClick: () => toggle.mutate(name) }
+            : { label: `Deshabilitar ${name}`, icon: 'power', tone: 'danger', onClick: () => toggle.mutate(name) },
+        ]}
+        searchPlaceholder="Buscar categoría"
+      />
 
-      {dialog?.type === 'edit' && (
-        <CategoryModal current={dialog.name} names={names} products={inCategory(dialog.name)} onSaved={() => done('Categoría guardada')} onClose={() => setDialog(null)} />
+      {editing && (
+        <CategoryModal
+          current={editing.name}
+          names={names}
+          hidden={hidden}
+          products={inCategory(editing.name)}
+          onSaved={() => done('Categoría guardada')}
+          onClose={() => setEditing(null)}
+        />
       )}
-      {dialog?.type === 'delete' && <DeleteCategory name={dialog.name} names={names} onDeleted={() => done('Categoría eliminada')} onClose={() => setDialog(null)} />}
     </div>
   )
 }
 
-function CategoryModal({ current, names, products, onSaved, onClose }: { current: string; names: string[]; products: Product[]; onSaved: () => void; onClose: () => void }) {
+function CategoryModal({ current, names, hidden, products, onSaved, onClose }: { current: string; names: string[]; hidden: string[]; products: Product[]; onSaved: () => void; onClose: () => void }) {
   const [name, setName] = useState(current)
   const [tried, setTried] = useState(false)
   const value = name.trim()
@@ -82,6 +97,8 @@ function CategoryModal({ current, names, products, onSaved, onClose }: { current
       saveCategories(
         current ? names.map((n) => (n === current ? value : n)) : [...names, value],
         value === current ? [] : products.map((p) => ({ ...p, category: value })),
+        // Si estaba deshabilitada, sigue así con su nombre nuevo.
+        hidden.map((n) => (n === current ? value : n)),
       ),
     onSuccess: onSaved,
   })
@@ -109,22 +126,5 @@ function CategoryModal({ current, names, products, onSaved, onClose }: { current
         </ButtonGroup>
       </form>
     </Modal>
-  )
-}
-
-function DeleteCategory({ name, names, onDeleted, onClose }: { name: string; names: string[]; onDeleted: () => void; onClose: () => void }) {
-  const remove = useMutation({ mutationFn: () => saveCategories(names.filter((n) => n !== name)), onSuccess: onDeleted })
-
-  return (
-    <ConfirmDialog
-      title="¿Eliminar categoría?"
-      message={name}
-      confirmLabel="Eliminar"
-      confirmIcon="trash"
-      busy={remove.isPending}
-      error={remove.error?.message}
-      onConfirm={() => remove.mutate()}
-      onClose={onClose}
-    />
   )
 }

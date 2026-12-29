@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/atoms/IconButton'
+import { cn } from '@/lib/cn'
 import { EmptyState } from '@/components/molecules/EmptyState'
 import { ExportButtons } from '@/components/molecules/ExportButtons'
 import { Pagination } from '@/components/molecules/Pagination'
@@ -18,6 +19,8 @@ interface Props<T> {
   /** Si se indica, se puede ver en tarjetas y la tabla muestra miniatura. */
   card?: (row: T) => CardInfo
   cardHeader?: string
+  /** La foto va en la tabla, sin opción de verla en tarjetas. */
+  tableOnly?: boolean
   /** En celular: lista compacta o tarjetas grandes (para cosas con imagen). */
   mobile?: 'list' | 'cards'
   actions?: (row: T) => RowAction[]
@@ -30,7 +33,7 @@ interface Props<T> {
   exportName?: string
 }
 
-export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 'Nombre', mobile = 'list', actions, tabs, filters, searchPlaceholder, exportName }: Props<T>) {
+export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 'Nombre', tableOnly, mobile = 'list', actions, tabs, filters, searchPlaceholder, exportName }: Props<T>) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState(0)
@@ -39,7 +42,7 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
   const isDesktop = useIsDesktop()
   // En celular lo decide la pantalla; en escritorio elige la persona.
   const list = !!card && !isDesktop && mobile === 'list'
-  const cards = !!card && !list && (!isDesktop || view === 'cards')
+  const cards = !!card && !list && !tableOnly && (!isDesktop || view === 'cards')
 
   const needle = query.toLowerCase()
   const searchable = (row: T) => {
@@ -63,7 +66,7 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
     setView(next)
   }
 
-  const cell = 'px-4 py-3'
+  const cell = 'px-4 py-3 max-sm:px-2'
 
   return (
     <div className="space-y-4">
@@ -79,7 +82,7 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
             ],
           }
         }
-        view={card && { value: view, onChange: changeView }}
+        view={card && !tableOnly ? { value: view, onChange: changeView } : undefined}
         actions={
           exportName && (
             <ExportButtons
@@ -118,7 +121,7 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
               <tr>
                 {card && <th className={cell}>{cardHeader}</th>}
                 {columns.map((c) => (
-                  <th key={c.header} className={cell}>
+                  <th key={c.header} className={cn(cell, c.wide && 'max-sm:hidden')}>
                     {c.header}
                   </th>
                 ))}
@@ -148,7 +151,7 @@ export function DataTable<T>({ title, columns, rows, rowKey, card, cardHeader = 
                       </td>
                     )}
                     {columns.map((c) => (
-                      <td key={c.header} className={cell}>
+                      <td key={c.header} className={cn(cell, c.wide && 'max-sm:hidden')}>
                         {c.render ? c.render(row) : c.value(row)}
                       </td>
                     ))}
