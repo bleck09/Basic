@@ -4,6 +4,6 @@
   "description": "Carnes por mayor y menor",
   "color": "#6d1130",
   "accent": "#a3264a",
-  "base": "/chuletona-web/",
-  "repo": ""
+  "base": "/chuletona/",
+  "repo": "https://github.com/bleck09/chuletona.git"
 }

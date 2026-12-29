@@ -35,6 +35,23 @@ await icon('icon-512', 512, true)
 await icon('icon-maskable-512', 512, true)
 await icon('apple-touch-icon', 180, true)
 
+// Imagen que sale al compartir el enlace (WhatsApp, Facebook): logo y frase sobre el color de la marca.
+const logoFile = 'src/assets/logos/chuletona-logo-fondo-oscuro.webp'
+const big = await sharp(logoFile).trim().resize(940, 390, { fit: 'inside' }).png().toBuffer()
+const { width, height } = await sharp(big).metadata()
+const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const background = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${brand.color}"/><stop offset="1" stop-color="${brand.accent}"/></linearGradient>
+  <rect width="1200" height="630" fill="url(#g)"/>
+  <circle cx="1130" cy="40" r="230" fill="#fff" opacity="0.07"/>
+  <circle cx="60" cy="610" r="190" fill="#fff" opacity="0.07"/>
+  <text x="600" y="555" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="50" font-weight="600" fill="#fff">${escape(brand.description)}</text>
+</svg>`
+await sharp(Buffer.from(background))
+  .composite([{ input: big, left: Math.round((1200 - width) / 2), top: Math.round((470 - height) / 2) + 10 }])
+  .jpeg({ quality: 86 })
+  .toFile('public/share.jpg')
+
 // Datos de la app instalable.
 const icons = [
   { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
