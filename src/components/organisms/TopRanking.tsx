@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Icon } from '@/components/atoms/Icon'
 import { cn } from '@/lib/cn'
 
@@ -28,7 +29,8 @@ function Picture({ item, className }: { item: RankingItem; className: string }) 
 
 /** Los 3 primeros en podio y el resto en lista. Recibe los elementos ya ordenados. */
 export function TopRanking({ items }: { items: RankingItem[] }) {
-  const rest = items.slice(3, 10)
+  const [all, setAll] = useState(false)
+  const rest = items.slice(3, all ? undefined : 10)
   return (
     <div className="space-y-4">
       <ol className="grid grid-cols-3 items-end gap-2 pt-5 sm:gap-4">
@@ -63,6 +65,11 @@ export function TopRanking({ items }: { items: RankingItem[] }) {
             </li>
           ))}
         </ol>
+      )}
+      {items.length > 10 && (
+        <button type="button" onClick={() => setAll(!all)} className="text-sm font-bold text-primary">
+          {all ? 'Ver menos' : `Ver todos (${items.length})`}
+        </button>
       )}
     </div>
   )

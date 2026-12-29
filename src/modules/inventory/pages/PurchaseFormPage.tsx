@@ -304,7 +304,7 @@ function PurchaseForm({ purchase }: { purchase?: Purchase }) {
 
       {/* En celular la compra se abre desde esta barra, sin bajar hasta el final. */}
       {!isDesktop && lines.length > 0 && (
-        <div className="fixed inset-x-3 bottom-32 z-20">
+        <div className="hide-on-keyboard fixed inset-x-3 bottom-32 z-20">
           <Button className="w-full py-3 shadow-xl" onClick={() => setViewing(true)}>
             <span className="flex w-full items-center justify-between gap-3">
               <span>Poner kilos y precios ({lines.length})</span>

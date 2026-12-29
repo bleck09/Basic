@@ -243,8 +243,8 @@ export function SellPage() {
               tabs={orders.map((o, i) => ({ value: String(o.id), label: o.customer.trim() || `Cuenta ${i + 1}`, icon: 'cart', note: orderTotal(o) > 0 ? money(orderTotal(o)) : undefined }))}
             />
           </div>
-          <div className="flex shrink-0 items-center border-l border-border px-3">
-            <Button className="gap-2 rounded-full! font-bold!" onClick={add}>
+          <div className="flex shrink-0 items-center border-l border-border px-3 max-sm:px-2">
+            <Button className="gap-2 rounded-full! font-bold! max-sm:gap-1 max-sm:px-3! max-sm:py-1! max-sm:text-xs!" onClick={add}>
               <Icon name="plus" />
               Nueva
             </Button>
@@ -285,7 +285,7 @@ export function SellPage() {
 
       {/* En celular el cobro queda siempre a la mano, encima del menú. */}
       {lines.length > 0 && (
-        <div className="fixed inset-x-3 bottom-32 z-20 grid grid-cols-[2fr_3fr] gap-2 md:hidden">
+        <div className="hide-on-keyboard fixed inset-x-3 bottom-32 z-20 grid grid-cols-[2fr_3fr] gap-2 md:hidden">
           <Button variant="secondary" className="gap-2 py-3 shadow-xl" onClick={() => setViewing(true)}>
             <Icon name="cart" /> Ver venta ({lines.length})
           </Button>

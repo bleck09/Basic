@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Alert } from '@/components/atoms/Alert'
+import { Button } from '@/components/atoms/Button'
 import { Card } from '@/components/molecules/Card'
 import { EmptyState } from '@/components/molecules/EmptyState'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
@@ -14,18 +15,18 @@ import { money } from '@/lib/money'
 import { listAbonos, listCustomers } from '@/modules/credits/creditsApi'
 import { useAuth } from '@/modules/auth/useAuth'
 import { listStock } from '@/modules/inventory/stockApi'
-import { StockTag } from '@/modules/inventory/StockTag'
-import { amount, stockLevel } from '@/modules/inventory/types'
 import { listProducts } from '@/modules/products/productsApi'
 import { useHiddenCategories } from '@/modules/products/useHiddenCategories'
 import { productName } from '@/modules/products/types'
 import { byDay, topCuts } from '@/modules/reports/stats'
 import { listSales } from '@/modules/sales/salesApi'
 import { totals } from '@/modules/sales/types'
+import { LowStock } from '../LowStock'
 
 /** Lo vendido hoy y los precios del día. */
 export function DashboardPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const sells = can(user?.role, 'sales.manage')
   const day = today()
   const { data = [], isPending, isError } = useQuery({ queryKey: ['products'], queryFn: listProducts })
@@ -40,12 +41,6 @@ export function DashboardPage() {
   const hidden = useHiddenCategories()
   const active = data.filter((p) => p.active && !hidden.includes(p.category))
   const stock = useQuery({ queryKey: ['stock'], queryFn: listStock, enabled: sells })
-  const running = stock.data
-    ? active
-        .map((p) => ({ product: p, left: amount(stock.data[p.id] ?? 0) }))
-        .filter((r) => stockLevel(r.left) !== 'ok')
-        .sort((a, b) => a.left - b.left)
-    : []
   const sum = totals(week.filter((s) => s.date === day), abonos.data)
   const price = (value: number) => (value ? money(value) : '—')
 
@@ -68,21 +63,7 @@ export function DashboardPage() {
         <HeroBanner label="Hoy" value={active.length} caption="productos disponibles" />
       )}
 
-      {running.length > 0 && (
-        <Card title="Por acabarse">
-          <ul className="divide-y divide-border">
-            {running.map(({ product, left }) => (
-              <li key={product.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate font-semibold">{productName(product)}</span>
-                <StockTag left={left} unit={product.unit} />
-              </li>
-            ))}
-          </ul>
-          <Link to="/app/compras/nueva" className="mt-2 inline-block text-sm font-bold text-primary">
-            Registrar compra
-          </Link>
-        </Card>
-      )}
+      {stock.data && <LowStock products={active} stock={stock.data} week={week} />}
 
       {sells && best.length > 0 && (
         <div className="grid grid-cols-1 gap-2 sm:gap-4 xl:grid-cols-2">
@@ -91,6 +72,9 @@ export function DashboardPage() {
           </Card>
           <Card title="Lo más vendido">
             <TopRanking items={best} />
+            <Button variant="secondary" className="mt-3 w-full rounded-full!" onClick={() => navigate('/app/reportes?ver=detalle')}>
+              Ver detalles
+            </Button>
           </Card>
         </div>
       )}

@@ -22,7 +22,7 @@ export function MobileNav({ items, more, onMore }: { items: MenuItem[]; more: Me
   const inMore = more.some((item) => pathname.startsWith(`${item.to}`))
 
   return (
-    <nav aria-label="Principal" className="fixed inset-x-3 bottom-3 z-20 flex gap-1 rounded-3xl bg-linear-to-r from-primary-hover to-primary p-2 text-on-primary shadow-xl md:hidden">
+    <nav aria-label="Principal" className="hide-on-keyboard fixed inset-x-3 bottom-3 z-20 flex gap-1 rounded-3xl bg-linear-to-r from-primary-hover to-primary p-2 text-on-primary shadow-xl md:hidden">
       {items.map((item) =>
         item.main ? (
           <NavLink key={item.to} to={item.to} className={cn(base, 'justify-end py-1')}>

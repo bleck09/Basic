@@ -1,4 +1,5 @@
 import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore'
+import { today, toISO } from '@/lib/dates'
 import { firebase, isDemoMode } from '@/lib/firebase'
 import { defaultCategories, emptyProduct, starterNames, type Product } from './types'
 
@@ -12,29 +13,42 @@ const fail = () => {
   throw new Error('No se pudo guardar. Revisa tu conexión y las reglas.')
 }
 
+/** A los productos de antes se les toma el precio que ya tenían como primera anotación. */
+const withHistory = (p: Product): Product =>
+  p.history?.length || !p.retail ? p : { ...p, history: [{ date: p.updatedAt ? toISO(new Date(p.updatedAt)) : today(), retail: p.retail, wholesale: p.wholesale }] }
+
+/** Si el precio cambió, queda anotado el de hoy (uno por día, como mucho dos años). */
+function track(p: Product): Product {
+  const history = p.history ?? []
+  const last = history[history.length - 1]
+  if (!p.retail || (last && last.retail === p.retail && last.wholesale === p.wholesale)) return p
+  const date = today()
+  return { ...p, history: [...history.filter((h) => h.date !== date), { date, retail: p.retail, wholesale: p.wholesale }].slice(-730) }
+}
+
 export async function listProducts(): Promise<Product[]> {
   const rows = isDemoMode ? demo : (await getDocs(table())).docs.map((d) => ({ ...emptyProduct, ...(d.data() as Partial<Product>), id: d.id }))
-  return [...rows].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  return rows.map(withHistory).sort((a, b) => a.name.localeCompare(b.name, 'es'))
 }
 
 /** Crea o actualiza varios productos a la vez. */
 export async function saveProducts(products: Product[]) {
   const now = Date.now()
   if (isDemoMode) {
-    for (const p of products) {
+    for (const p of products.map(track)) {
       const next = { ...p, id: p.id || crypto.randomUUID(), updatedAt: now }
       demo = demo.some((d) => d.id === next.id) ? demo.map((d) => (d.id === next.id ? next : d)) : [...demo, next]
     }
     return
   }
   const batch = writeBatch(firebase().db)
-  for (const { id, ...data } of products) batch.set(id ? doc(table(), id) : doc(table()), { ...data, updatedAt: now })
+  for (const { id, ...data } of products.map(track)) batch.set(id ? doc(table(), id) : doc(table()), { ...data, updatedAt: now })
   await batch.commit().catch(fail)
 }
 
 export async function saveProduct(product: Product) {
   if (isDemoMode || !product.id) return saveProducts([product])
-  const { id, ...data } = product
+  const { id, ...data } = track(product)
   await setDoc(doc(table(), id), { ...data, updatedAt: Date.now() }).catch(fail)
 }
 

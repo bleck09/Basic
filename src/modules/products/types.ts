@@ -18,6 +18,15 @@ export interface Product {
   picture: string
   active: boolean
   updatedAt: number
+  /** Cómo fue cambiando el precio: una anotación por cada día en que cambió. */
+  history?: PriceChange[]
+}
+
+export interface PriceChange {
+  /** AAAA-MM-DD */
+  date: string
+  retail: number
+  wholesale: number
 }
 
 export const emptyProduct: Product = { id: '', name: '', category: 'Cerdo', unit: 'kg', retail: 0, wholesale: 0, wholesaleFrom: 10, picture: '', active: true, updatedAt: 0 }

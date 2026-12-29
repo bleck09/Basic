@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Loader } from '@/components/atoms/Loader'
 import { WelcomeScreen } from '@/components/organisms/WelcomeScreen'
 import { isIdle, touch } from './activity'
 import { rememberUser, signIn, signOut, watchSession, type Session } from './authService'
@@ -45,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session])
 
-  if (session === undefined) return <Loader full />
+  if (session === undefined) return <WelcomeScreen opening />
 
   return (
     <AuthContext.Provider

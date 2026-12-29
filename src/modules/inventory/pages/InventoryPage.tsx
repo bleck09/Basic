@@ -22,7 +22,7 @@ import { productName, type Product } from '@/modules/products/types'
 import { listLosses, voidLoss } from '../lossesApi'
 import { listStock, setStock } from '../stockApi'
 import { StockTag } from '../StockTag'
-import { amount, stockText, type Loss } from '../types'
+import { amount, stockLevel, stockText, type Loss } from '../types'
 import { LossModal } from './LossModal'
 
 export function InventoryPage() {
@@ -69,6 +69,7 @@ export function InventoryPage() {
           rows={[...products.data].sort((a, b) => left(a) - left(b))}
           rowKey={(p) => p.id}
           tableOnly
+          tabs={[{ label: 'Por acabarse', match: (p) => stockLevel(left(p)) !== 'ok' }]}
           cardHeader="Corte"
           card={(p) => ({ title: productName(p), image: p.picture, subtitle: left(p) < 0 ? `Falta registrar ${-left(p)} ${p.unit}` : p.category, value: stockText(left(p), p.unit) })}
           columns={[

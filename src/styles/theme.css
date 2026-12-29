@@ -295,3 +295,17 @@ input::-ms-clear {
 .welcome-text {
   animation: toast-in 0.3s ease-out;
 }
+
+/* Teclado del celular abierto (lib/keyboard.ts): no dejar nada encima de lo que se escribe. */
+@media (pointer: coarse) {
+  html[data-keyboard] .hide-on-keyboard {
+    display: none;
+  }
+  html[data-covered] body {
+    padding-bottom: var(--keyboard);
+  }
+  html[data-covered] dialog[open] {
+    margin-bottom: var(--keyboard);
+    max-height: calc(100dvh - var(--keyboard) - 1rem);
+  }
+}

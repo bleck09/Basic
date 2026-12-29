@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useSwipeClose } from '@/lib/useSwipeClose'
 
 /** Panel que sube desde abajo (celular). Se cierra tocando fuera o con Escape. */
 export function BottomSheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  useSwipeClose(ref, onClose)
 
   useEffect(() => {
     const dialog = ref.current
@@ -14,6 +16,7 @@ export function BottomSheet({ label, onClose, children }: { label: string; onClo
   return (
     <dialog
       ref={ref}
+      data-drag
       aria-label={label}
       tabIndex={-1}
       onCancel={(e) => {

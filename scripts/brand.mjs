@@ -17,6 +17,9 @@ replace('src/styles/theme.css', /(--color-accent: )#[0-9a-f]{6}/i, `$1${brand.ac
 replace('index.html', /<title>.*<\/title>/, `<title>${brand.name}</title>`)
 replace('index.html', /(name="theme-color" content=")[^"]*/, `$1${brand.color}`)
 
+replace('index.html', /(--splash-a: )#[0-9a-f]{6}/i, `$1${brand.color}`)
+replace('index.html', /(--splash-b: )#[0-9a-f]{6}/i, `$1${brand.accent}`)
+
 // Iconos. `full` = fondo hasta el borde: Android lo recorta y iPhone no admite transparencia.
 const source = readFileSync(logo)
 const draw = (size) => sharp(source).resize(size, size, { fit: 'contain', background: '#0000' })
@@ -69,7 +72,8 @@ const manifest = {
   display: 'standalone',
   orientation: 'portrait-primary',
   theme_color: brand.color,
-  background_color: '#ffffff',
+  // Fondo de la pantalla que pone el celular al abrir la app: el mismo del icono, para que no se vea un cuadrado.
+  background_color: brand.color,
   icons,
 }
 writeFileSync('public/manifest.webmanifest', `${JSON.stringify(manifest, null, 2)}\n`)

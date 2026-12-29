@@ -1,6 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { FROM_LIST, useBackTo } from '@/app/router/useAppHistory'
 import { Alert } from '@/components/atoms/Alert'
+import { Button } from '@/components/atoms/Button'
 import { buttonStyles } from '@/components/atoms/buttonStyles'
 import { Icon } from '@/components/atoms/Icon'
 import { Card } from '@/components/molecules/Card'
@@ -9,7 +12,7 @@ import { Dropdown } from '@/components/molecules/Dropdown'
 import { EmptyState } from '@/components/molecules/EmptyState'
 import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { Loading } from '@/components/molecules/Loading'
-import { StatCard } from '@/components/molecules/StatCard'
+import { PageHeader } from '@/components/molecules/PageHeader'
 import { BarChart } from '@/components/organisms/BarChart'
 import { DonutChart } from '@/components/organisms/DonutChart'
 import { TopRanking } from '@/components/organisms/TopRanking'
@@ -20,12 +23,16 @@ import { toast } from '@/lib/toast'
 import { listAbonos } from '@/modules/credits/creditsApi'
 import { listLosses } from '@/modules/inventory/lossesApi'
 import { listPurchases } from '@/modules/inventory/purchasesApi'
+import { listProducts } from '@/modules/products/productsApi'
 import { listSales } from '@/modules/sales/salesApi'
 import { totals } from '@/modules/sales/types'
 import { listClosings } from '../closingsApi'
 import { dayByDay } from '../dayReport'
 import { downloadReport, type ReportData, type ReportKind } from '../reportPdf'
 import { byDay, lossByCut, topCuts } from '../stats'
+import { Details } from './Details'
+import { PriceHistory } from './PriceHistory'
+import { Balance } from './Figures'
 
 const kinds: { value: ReportKind; label: string }[] = [
   { value: 'all', label: 'Gráficos y tablas' },
@@ -43,6 +50,12 @@ export function ReportsPage() {
   const closings = useQuery({ queryKey: ['closings'], queryFn: listClosings })
   // Si las mermas fallan (reglas sin publicar), el resto del reporte sigue.
   const losses = useQuery({ queryKey: ['losses'], queryFn: listLosses })
+  // Solo para las fotos; si fallan, el reporte se ve igual.
+  const products = useQuery({ queryKey: ['products'], queryFn: listProducts }).data ?? []
+  // El detalle va en la dirección: así "atrás" regresa al resumen y el inicio puede abrirlo directo.
+  const [params, setParams] = useSearchParams()
+  const detail = params.get('ver') === 'detalle'
+  const back = useBackTo('/app/reportes')
   const inRange = (date: string) => (!range.from || date >= range.from) && (!until || date <= until)
 
   if (sales.isError || purchases.isError || closings.isError) return <Alert>No se pudieron cargar los reportes.</Alert>
@@ -53,11 +66,11 @@ export function ReportsPage() {
   const periodPurchases = purchases.data.filter((p) => !p.voided && inRange(p.date))
   const bought = periodPurchases.reduce((total, p) => total + p.total, 0)
   // Solo los cortes que se anotaron con su precio.
-  const costly = topCuts(periodPurchases.map((p) => ({ ...p, lines: p.lines.filter((l) => l.total) })))
+  const costly = topCuts(periodPurchases.map((p) => ({ ...p, lines: p.lines.filter((l) => l.total) })), products)
   const spent = closings.data.filter((c) => inRange(c.date)).reduce((total, c) => total + c.out, 0)
   const periodLosses = (losses.data ?? []).filter((l) => !l.voided && inRange(l.date))
   const lost = periodLosses.reduce((total, l) => total + l.value, 0)
-  const wasted = lossByCut(periodLosses)
+  const wasted = lossByCut(periodLosses, products)
   const methods = ['Efectivo', 'QR', 'Mixto', 'Fiado']
     .map((label) => ({ label, value: totals(valid.filter((s) => s.payment === label)).total }))
     .filter((m) => m.value > 0)
@@ -144,7 +157,11 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <HeroBanner label="Vendido" value={money(sum.total)} caption={`${sum.count} ${sum.count === 1 ? 'venta' : 'ventas'}`} />
+      {detail ? (
+        <PageHeader title="Detalle" subtitle={`${sum.count} ${sum.count === 1 ? 'venta' : 'ventas'}`} onBack={back} />
+      ) : (
+        <HeroBanner label="Vendido" value={money(sum.total)} caption={`${sum.count} ${sum.count === 1 ? 'venta' : 'ventas'}`} />
+      )}
       <div className="flex items-center justify-between gap-2">
         <DateRangePicker value={range} onChange={setRange} />
         <Dropdown label="Descargar PDF" trigger={<><Icon name="download" /> PDF</>} triggerClassName={cn(buttonStyles('secondary'), 'gap-2 rounded-full')}>
@@ -166,11 +183,11 @@ export function ReportsPage() {
         </Dropdown>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <StatCard label="Compras" value={money(bought)} icon="bag" color="primaryDark" />
-        <StatCard label="Gastos" value={money(spent)} icon="file" color="accentDark" />
-        <StatCard label="Queda" value={money(sum.total - bought - spent)} icon="trend" color="accent" />
-      </div>
+      {detail ? (
+        <Details sales={valid} purchases={periodPurchases} closings={closings.data.filter((c) => inRange(c.date))} products={products} />
+      ) : (
+        <>
+      <Balance bought={bought} spent={spent} left={sum.total - bought - spent} />
 
       {/* Mientras llegan las nuevas fechas, solo esta parte se ve atenuada. */}
       <div aria-busy={sales.isPlaceholderData} className={cn('space-y-4 transition-opacity', sales.isPlaceholderData && 'opacity-50')}>
@@ -187,10 +204,15 @@ export function ReportsPage() {
             </Card>
           </div>
           <Card title="Lo más vendido">
-            <TopRanking items={topCuts(valid)} />
+            <TopRanking items={topCuts(valid, products)} />
+            <Button variant="secondary" className="mt-3 w-full rounded-full!" onClick={() => setParams({ ver: 'detalle' }, { state: FROM_LIST.state })}>
+              Ver detalles
+            </Button>
           </Card>
         </>
       )}
+
+      <PriceHistory products={products} purchases={purchases.data} from={range.from} to={until} first={topCuts(valid)[0]?.name} />
 
       {wasted.length > 0 && (
         <Card title={`Merma · ${money(lost)}`}>
@@ -204,6 +226,8 @@ export function ReportsPage() {
         </Card>
       )}
       </div>
+        </>
+      )}
     </div>
   )
 }

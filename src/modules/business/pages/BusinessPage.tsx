@@ -23,7 +23,7 @@ export function BusinessPage() {
   if (isPending) return <Loading />
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto w-full max-w-md">
       <Card title="QR para cobrar">
         <div className="space-y-3">
           <p className="text-sm text-muted">Sale en pantalla al cobrar por QR. Encuadra solo el código.</p>
