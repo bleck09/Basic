@@ -29,5 +29,5 @@ export function topCuts(sales: { voided: boolean; lines: (Pick<ReceiptLine, 'nam
   }
   return [...cuts]
     .sort(([, a], [, b]) => b.total - a.total)
-    .map(([name, cut]) => ({ name, detail: `${amount(cut.quantity)} ${cut.unit}`, value: money(cut.total), image: products.find((p) => productName(p) === name)?.picture }))
+    .map(([name, cut]) => ({ name, detail: `${amount(cut.quantity)} ${cut.unit}`, value: money(cut.total), total: cut.total, image: products.find((p) => productName(p) === name)?.picture }))
 }

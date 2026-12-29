@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { useBackTo } from '@/app/router/useAppHistory'
 import { Alert } from '@/components/atoms/Alert'
 import { Loading } from '@/components/molecules/Loading'
 import { PageHeader } from '@/components/molecules/PageHeader'
@@ -16,13 +17,12 @@ import { createUser, getDocument, listUsers, saveDocument, updateUser } from '..
 export function UserFormPage() {
   const { user: me } = useAuth()
   const { id } = useParams()
-  const navigate = useNavigate()
   const client = useQueryClient()
   const { data = [], isPending } = useQuery({ queryKey: ['users'], queryFn: listUsers })
   const user = data.find((u) => u.id === id)
   const sensitive = can(me?.role, 'users.sensitive')
   const current = useQuery({ queryKey: ['documents', id], queryFn: () => getDocument(id!), enabled: !!id && sensitive })
-  const back = () => navigate('/app/users')
+  const back = useBackTo('/app/users')
 
   const save = useMutation({
     mutationFn: async (input: UserInput) => {

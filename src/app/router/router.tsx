@@ -7,6 +7,7 @@ import { appConfig } from '@/config/app'
 import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { RecoverPage } from '@/modules/auth/pages/RecoverPage'
 import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
+import { BusinessPage } from '@/modules/business/pages/BusinessPage'
 import { CreditsPage } from '@/modules/credits/pages/CreditsPage'
 import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
 import { InventoryPage } from '@/modules/inventory/pages/InventoryPage'
@@ -79,6 +80,7 @@ export const router = createBrowserRouter([
               },
               { element: <RequirePermission permission="products.view" />, children: [{ path: 'productos', element: <ProductsPage /> }] },
               { element: <RequirePermission permission="products.manage" />, children: [{ path: 'categorias', element: <CategoriesPage /> }] },
+              { element: <RequirePermission permission="business.manage" />, children: [{ path: 'negocio', element: <BusinessPage /> }] },
               { element: <RequirePermission permission="roles.view" />, children: [{ path: 'roles', element: <RolesPage /> }] },
               { element: <RequirePermission permission="resets.manage" />, children: [{ path: 'solicitudes', element: <ResetsPage /> }] },
               usersRoutes,

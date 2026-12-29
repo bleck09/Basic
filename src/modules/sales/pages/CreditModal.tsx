@@ -9,6 +9,7 @@ import { FormField } from '@/components/molecules/FormField'
 import { RadioGroup } from '@/components/molecules/RadioGroup'
 import { Modal } from '@/components/organisms/Modal'
 import { money } from '@/lib/money'
+import { PayQr } from '@/modules/business/PayQr'
 import { listCustomers, saveCustomer } from '@/modules/credits/creditsApi'
 import { cents, payMethods, type PayMethod } from '@/modules/credits/types'
 
@@ -75,6 +76,7 @@ export function CreditModal({ total, onConfirm, onClose }: { total: number; onCo
         {paid > 0 && (
           <RadioGroup legend="Forma de pago" name="down" selected={method} options={payMethods.map((m) => ({ value: m, label: m }))} onChange={(e) => setMethod(e.target.value as PayMethod)} />
         )}
+        {paid > 0 && method === 'QR' && <PayQr />}
         <p className="flex items-center justify-between rounded-control bg-danger/10 p-3 font-bold text-danger">
           <span>Queda debiendo</span>
           <span className="text-xl">{money(Math.max(cents(total - paid), 0))}</span>

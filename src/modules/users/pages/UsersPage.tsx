@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { FROM_LIST } from '@/app/router/useAppHistory'
 import { Alert } from '@/components/atoms/Alert'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
@@ -51,7 +52,7 @@ export function UsersPage() {
     setDialog(next)
   }
 
-  const edit = (user: SystemUser) => navigate(`/app/users/${encodeURIComponent(user.id)}/editar`)
+  const edit = (user: SystemUser) => navigate(`/app/users/${encodeURIComponent(user.id)}/editar`, FROM_LIST)
 
   const actions = (user: SystemUser) => {
     const list: RowAction[] = [{ label: 'Ver detalles', icon: 'eye', onClick: () => open({ type: 'view', user }) }]
@@ -65,7 +66,7 @@ export function UsersPage() {
     <div className="space-y-4">
       <HeroBanner label="Resumen general" value={data.filter((u) => u.status === 'active').length} caption="Usuarios activos">
         {can(me?.role, 'users.manage') && (
-          <Button variant="secondary" onClick={() => navigate('/app/users/nuevo')}>
+          <Button variant="secondary" onClick={() => navigate('/app/users/nuevo', FROM_LIST)}>
             Nuevo usuario
           </Button>
         )}

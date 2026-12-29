@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useParams } from 'react-router'
+import { useBackTo } from '@/app/router/useAppHistory'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Icon } from '@/components/atoms/Icon'
@@ -65,9 +66,8 @@ export function PurchaseFormPage() {
 }
 
 function PurchaseForm({ purchase }: { purchase?: Purchase }) {
-  const navigate = useNavigate()
   const client = useQueryClient()
-  const back = () => navigate('/app/compras')
+  const back = useBackTo('/app/compras')
   const products = useQuery({ queryKey: ['products'], queryFn: listProducts })
   const { data: suppliers = [] } = useQuery({ queryKey: ['suppliers'], queryFn: listSuppliers })
   const { data: stock = {} } = useQuery({ queryKey: ['stock'], queryFn: listStock })

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Alert } from '@/components/atoms/Alert'
 import { Badge } from '@/components/atoms/Badge'
@@ -48,7 +48,7 @@ export function SalesPage() {
   const [receipt, setReceipt] = useState<Sale | null>(null)
   const [voiding, setVoiding] = useState<Sale | null>(null)
   const client = useQueryClient()
-  const { data = [], isPending, isError } = useQuery({ queryKey: ['sales', range.from, range.to], queryFn: () => listSales(range.from, range.to) })
+  const { data = [], isPending, isError } = useQuery({ queryKey: ['sales', range.from, range.to], queryFn: () => listSales(range.from, range.to), placeholderData: keepPreviousData })
   const sum = totals(data)
   const cancel = useMutation({
     mutationFn: (sale: Sale) => voidSale(sale.number),

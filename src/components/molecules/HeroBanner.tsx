@@ -6,12 +6,14 @@ interface Props {
   value: string | number
   caption?: string
   children?: ReactNode
+  /** Franja blanca pegada debajo (pestañas, por ejemplo). */
+  footer?: ReactNode
 }
 
 /** Banner de resumen con la ilustración del sistema. */
-export function HeroBanner({ label, value, caption, children }: Props) {
-  return (
-    <section className="flex items-center justify-between gap-4 rounded-card bg-linear-to-r from-primary to-accent p-5 text-on-primary shadow-lg">
+export function HeroBanner({ label, value, caption, children, footer }: Props) {
+  const banner = (
+    <div className="flex items-center justify-between gap-4 bg-linear-to-r from-primary to-accent p-5 text-on-primary">
       <div>
         <p className="text-sm font-semibold">{label}</p>
         {/* El dato y su explicación van en la misma fila. */}
@@ -22,6 +24,12 @@ export function HeroBanner({ label, value, caption, children }: Props) {
         {children && <div className="mt-3">{children}</div>}
       </div>
       <img src={appConfig.illustration} alt="" className="w-28 shrink-0 drop-shadow-xl sm:mr-4 sm:w-48" />
+    </div>
+  )
+  return (
+    <section className="overflow-hidden rounded-card bg-surface shadow-lg">
+      {banner}
+      {footer}
     </section>
   )
 }

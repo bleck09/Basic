@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router'
+import { useAppHistory } from '@/app/router/useAppHistory'
 import { AccountSheet } from '@/components/organisms/AccountSheet'
+import { LogoutDialog } from '@/components/organisms/LogoutDialog'
 import { MobileNav } from '@/components/organisms/MobileNav'
 import { MoreSheet } from '@/components/organisms/MoreSheet'
 import { Navbar } from '@/components/organisms/Navbar'
@@ -33,8 +35,10 @@ export function DashboardLayout() {
     .slice(0, BAR_SIZE)
   const more = items.filter((item) => !bar.includes(item))
 
+  const history = useAppHistory(allowed.flatMap((item) => [item.to, ...(item.children ?? []).map((child) => child.to)]))
+
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div onClickCapture={history.onClickCapture} className="flex min-h-screen flex-col md:flex-row">
       {isDesktop && <Sidebar />}
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-3 pb-28 md:pb-3">
         {/* La barra se queda fija y el contenido pasa por debajo. */}
@@ -49,6 +53,7 @@ export function DashboardLayout() {
       {!isDesktop && <MobileNav items={bar} more={more} onMore={() => setSheet('more')} />}
       {!isDesktop && sheet === 'account' && <AccountSheet onClose={close} />}
       {!isDesktop && sheet === 'more' && <MoreSheet items={more} onClose={close} />}
+      {history.asking && <LogoutDialog onClose={history.stay} />}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { FROM_LIST } from '@/app/router/useAppHistory'
 import { Alert } from '@/components/atoms/Alert'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
@@ -59,7 +60,7 @@ export function PurchasesPage() {
   return (
     <div className="space-y-4">
       <HeroBanner label="Comprado este mes" value={money(spent)}>
-        <Button variant="secondary" onClick={() => navigate('nueva')}>
+        <Button variant="secondary" onClick={() => navigate('nueva', FROM_LIST)}>
           Nueva compra
         </Button>
       </HeroBanner>
@@ -93,7 +94,7 @@ export function PurchasesPage() {
       {viewing && (
         <PurchaseDetail
           purchase={viewing}
-          onEdit={() => navigate(`${viewing.id}/editar`)}
+          onEdit={() => navigate(`${viewing.id}/editar`, FROM_LIST)}
           onVoid={() => {
             setVoiding(viewing)
             setViewing(null)

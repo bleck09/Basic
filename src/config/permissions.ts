@@ -13,6 +13,7 @@ export const permissions = {
   'inventory.manage': { label: 'Inventario, compras y proveedores', roles: ['admin', 'superadmin'] },
   'products.view': { label: 'Ver catálogo y precios', roles: ['admin', 'superadmin'] },
   'products.manage': { label: 'Cambiar productos y precios', roles: ['admin', 'superadmin'] },
+  'business.manage': { label: 'Cambiar el QR del negocio', roles: ['admin', 'superadmin'] },
   'users.view': { label: 'Ver usuarios', roles: ['admin', 'superadmin'] },
   'users.manage': { label: 'Crear y editar usuarios', roles: ['admin', 'superadmin'] },
   'users.sensitive': { label: 'Ver CI de los usuarios', roles: ['superadmin'] },

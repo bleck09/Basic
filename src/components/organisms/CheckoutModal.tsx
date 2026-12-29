@@ -1,5 +1,5 @@
 import { ButtonGroup } from '@/components/atoms/ButtonGroup'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/atoms/Button'
 import { Icon } from '@/components/atoms/Icon'
 import { Input } from '@/components/atoms/Input'
@@ -12,8 +12,16 @@ import { Modal } from './Modal'
 
 const bills = [20, 50, 100, 200]
 
+interface Props {
+  total: number
+  /** QR del negocio, se muestra cuando algo se paga por QR. */
+  qrCode?: ReactNode
+  onConfirm: (payment: Payment) => void
+  onClose: () => void
+}
+
 /** Cobro global: confirma la forma de pago y calcula el cambio antes de registrar. */
-export function CheckoutModal({ total, onConfirm, onClose }: { total: number; onConfirm: (payment: Payment) => void; onClose: () => void }) {
+export function CheckoutModal({ total, qrCode, onConfirm, onClose }: Props) {
   const [method, setMethod] = useState<PaymentMethod>('Efectivo')
   const [cash, setCash] = useState('')
   const [qr, setQr] = useState('')
@@ -41,6 +49,7 @@ export function CheckoutModal({ total, onConfirm, onClose }: { total: number; on
           onChange={(e) => setMethod(e.target.value as PaymentMethod)}
         />
 
+        {method !== 'Efectivo' && qrCode}
         {method === 'Mixto' && (
           <FormField label="Pagó por QR">{(field) => <Input {...field} only="decimal" maxLength={9} value={qr} onChange={(e) => setQr(e.target.value)} />}</FormField>
         )}

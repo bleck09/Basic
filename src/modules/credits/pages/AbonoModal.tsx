@@ -10,6 +10,7 @@ import { Modal } from '@/components/organisms/Modal'
 import { today } from '@/lib/dates'
 import { money } from '@/lib/money'
 import { useAuth } from '@/modules/auth/useAuth'
+import { PayQr } from '@/modules/business/PayQr'
 import { addAbono } from '../creditsApi'
 import { cents, payMethods, type Customer, type PayMethod } from '../types'
 
@@ -41,6 +42,7 @@ export function AbonoModal({ customer, onSaved, onClose }: { customer: Customer;
           Paga todo
         </Button>
         <RadioGroup legend="Forma de pago" name="abono" selected={method} options={payMethods.map((m) => ({ value: m, label: m }))} onChange={(e) => setMethod(e.target.value as PayMethod)} />
+        {method === 'QR' && <PayQr />}
         {save.isError && <Alert>{save.error.message}</Alert>}
         <ButtonGroup end>
           <Button variant="secondary" onClick={onClose}>

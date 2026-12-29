@@ -48,23 +48,26 @@ export function CashPage() {
 
   return (
     <div className="space-y-4">
-      {/* Arriba, para ver el historial sin tener que bajar. */}
-      <section className="overflow-hidden rounded-card border border-border bg-surface shadow-md">
-        <Tabs
-          compact
-          label="Caja"
-          value={view}
-          onChange={setView}
-          tabs={[
-            { value: 'count', label: 'Cierre', icon: 'dollar' },
-            { value: 'history', label: 'Historial', icon: 'calendar' },
-          ]}
-        />
-      </section>
+      <HeroBanner
+        {...(view === 'count'
+          ? { label: 'Vendido', value: money(sum.total), caption: `${sum.count} ${sum.count === 1 ? 'venta' : 'ventas'}` }
+          : { label: 'Te llevaste este mes', value: money(monthSum((c) => c.taken ?? 0)), caption: `QR ${money(monthSum((c) => c.qr))}` })}
+        footer={
+          <Tabs
+            compact
+            label="Caja"
+            value={view}
+            onChange={setView}
+            tabs={[
+              { value: 'count', label: 'Cierre', icon: 'dollar' },
+              { value: 'history', label: 'Historial', icon: 'calendar' },
+            ]}
+          />
+        }
+      />
 
       {view === 'count' ? (
         <>
-          <HeroBanner label="Vendido" value={money(sum.total)} caption={`${sum.count} ${sum.count === 1 ? 'venta' : 'ventas'}`} />
           <DatePicker value={date} onChange={setDate} />
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -80,10 +83,6 @@ export function CashPage() {
         <EmptyState title="Sin cierres" icon="calendar" />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3">
-            <StatCard label="Te llevaste este mes" value={money(monthSum((c) => c.taken ?? 0))} icon="bag" color="primaryDark" />
-            <StatCard label="QR este mes" value={money(monthSum((c) => c.qr))} icon="qr" color="accent" />
-          </div>
           <DataTable
             title="Cierres"
             rows={closings.data}
@@ -142,7 +141,7 @@ function CashCount({ date, sum, credit, previous, closing }: CountProps) {
   const { user } = useAuth()
   const client = useQueryClient()
   const [fixing, setFixing] = useState(false)
-  const [opening, setOpening] = useState(closing ? String(closing.opening) : previous ? String(previous) : '')
+  const [opening, setOpening] = useState(closing ? String(closing.opening) : previous !== undefined ? String(previous) : '')
   const [out, setOut] = useState(closing?.out ? String(closing.out) : '')
   const [note, setNote] = useState(closing?.note ?? '')
   const [spending, setSpending] = useState(!!closing?.out)
@@ -151,6 +150,8 @@ function CashCount({ date, sum, credit, previous, closing }: CountProps) {
   const [keep, setKeep] = useState(closing?.left !== undefined ? String(closing.left) : null)
   const left = keep === null ? Math.min(appConfig.cashFloat, Number(counted)) : Number(keep)
   const taken = cents(Number(counted) - left)
+  // Solo se escribe la primera vez, o cuando el super admin corrige un cierre.
+  const locked = !fixing && previous !== undefined
   const expected = cents(Number(opening) + sum.cash - Number(out))
   const difference = cents(Number(counted) - expected)
   const save = useMutation({
@@ -210,8 +211,9 @@ function CashCount({ date, sum, credit, previous, closing }: CountProps) {
   return (
     <Card title="Cerrar caja">
       <form onSubmit={submit} className="space-y-4">
-        <FormField label="Con cuánto se abrió (Bs)">
-          {(field) => <Input {...field} only="decimal" maxLength={9} value={opening} onChange={(e) => setOpening(e.target.value)} />}
+        {/* Es lo que quedó del cierre anterior: no se cambia, así un faltante no se puede tapar. */}
+        <FormField label={locked ? 'Quedó del último cierre (Bs)' : 'Con cuánto se abrió (Bs)'}>
+          {(field) => <Input {...field} only="decimal" maxLength={9} readOnly={locked} value={opening} onChange={(e) => setOpening(e.target.value)} />}
         </FormField>
         {spending ? (
           <div className="grid grid-cols-2 gap-3">

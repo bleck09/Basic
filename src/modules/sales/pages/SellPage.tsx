@@ -10,6 +10,7 @@ import { Card } from '@/components/molecules/Card'
 import { EmptyState } from '@/components/molecules/EmptyState'
 import { FormField } from '@/components/molecules/FormField'
 import { Loading } from '@/components/molecules/Loading'
+import { OptionalFields, type FieldInput } from '@/components/molecules/OptionalFields'
 import { Tabs } from '@/components/molecules/Tabs'
 import { CheckoutModal } from '@/components/organisms/CheckoutModal'
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog'
@@ -24,11 +25,13 @@ import { amountDue, receiptTotal, type Receipt } from '@/lib/receipt'
 import { toast } from '@/lib/toast'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { useAuth } from '@/modules/auth/useAuth'
+import { PayQr } from '@/modules/business/PayQr'
 import { listStock } from '@/modules/inventory/stockApi'
 import { StockTag } from '@/modules/inventory/StockTag'
 import { amount } from '@/modules/inventory/types'
 import { listProducts } from '@/modules/products/productsApi'
 import { ProductFilters } from '@/modules/products/ProductFilters'
+import { ProductThumb } from '@/modules/products/ProductThumb'
 import { ProductTile } from '@/modules/products/ProductTile'
 import type { Product } from '@/modules/products/types'
 import { useProductFilter } from '@/modules/products/useProductFilter'
@@ -146,39 +149,66 @@ export function SellPage() {
           <ul className="divide-y divide-border">
             {rows.map(({ item, product, line }) => (
               <li key={item.key} className="flex items-center gap-2 py-2">
-                <button type="button" onClick={() => setPicking({ product, item })} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate font-bold">{line.name}</span>
-                  <span className="text-xs text-muted">
-                    {line.quantity} {line.unit} × {money(line.price)}
-                    {line.total !== Math.round(line.quantity * line.price * 100) / 100 && ` · sale ${money(line.quantity * line.price)}`}
+                <button type="button" onClick={() => setPicking({ product, item })} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <ProductThumb product={product} />
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 font-bold">{line.name}</span>
+                    <span className="text-xs text-muted">
+                      {line.quantity} {line.unit} × {money(line.price)}
+                      {line.total !== Math.round(line.quantity * line.price * 100) / 100 && ` · sale ${money(line.quantity * line.price)}`}
+                    </span>
                   </span>
+                  <span className="shrink-0 font-bold">{money(receiptTotal([line]))}</span>
                 </button>
-                <span className="font-bold">{money(receiptTotal([line]))}</span>
-                <IconButton icon="trash" tone="danger" label={`Quitar ${line.name}`} onClick={() => drop(item.key)} />
+                <IconButton
+                  icon="trash"
+                  tone="danger"
+                  label={`Quitar ${line.name}`}
+                  className="border-transparent! bg-transparent! hover:bg-danger/10!"
+                  onClick={() => drop(item.key)}
+                />
               </li>
             ))}
           </ul>
           <FormField label="Cliente (opcional)" icon="user">
             {(field) => <Input {...field} only="letters" maxLength={60} value={customer} onChange={(e) => update(() => ({ customer: e.target.value }))} />}
           </FormField>
-          {appConfig.askCustomerDocument && (
-            <FormField label="NIT o CI (opcional)" icon="card">
-              {(field) => <Input {...field} only="alphanumeric" maxLength={20} value={document} onChange={(e) => update(() => ({ document: e.target.value }))} />}
-            </FormField>
-          )}
-          <FormField label="Rebaja en Bs (opcional)" icon="tag" error={tooMuch ? 'Es más que el total' : undefined}>
-            {(field) => <Input {...field} only="decimal" maxLength={8} value={discountText} onChange={(e) => update(() => ({ discount: e.target.value }))} />}
-          </FormField>
-          {total < subtotal && (
-            <p className="flex justify-between text-sm text-muted">
-              <span>Antes</span>
-              <span className="line-through">{money(subtotal)}</span>
+          <OptionalFields
+            key={current.id}
+            fields={[
+              ...(appConfig.askCustomerDocument
+                ? [
+                    {
+                      name: 'NIT',
+                      label: 'NIT o CI',
+                      icon: 'card' as const,
+                      value: document,
+                      input: (field: FieldInput) => <Input {...field} only="alphanumeric" maxLength={20} value={document} onChange={(e) => update(() => ({ document: e.target.value }))} />,
+                    },
+                  ]
+                : []),
+              {
+                name: 'Rebaja',
+                label: 'Rebaja en Bs',
+                icon: 'tag',
+                value: discountText,
+                error: tooMuch ? 'Es más que el total' : undefined,
+                input: (field) => <Input {...field} only="decimal" maxLength={8} value={discountText} onChange={(e) => update(() => ({ discount: e.target.value }))} />,
+              },
+            ]}
+          />
+          <div className="rounded-card bg-linear-to-r from-primary to-accent px-4 py-3 text-on-primary shadow-lg">
+            {total < subtotal && (
+              <p className="flex justify-between text-sm opacity-80">
+                <span>Antes</span>
+                <span className="line-through">{money(subtotal)}</span>
+              </p>
+            )}
+            <p className="flex items-center justify-between gap-2 font-bold">
+              <span className="text-sm tracking-wide uppercase">Total</span>
+              <span className="text-3xl">{money(total)}</span>
             </p>
-          )}
-          <p className="flex justify-between border-t border-border pt-3 text-2xl font-bold text-primary">
-            <span>Total</span>
-            <span>{money(total)}</span>
-          </p>
+          </div>
           <div className="grid grid-cols-[1fr_2fr] gap-2">
             <Button variant="secondary" className="py-3" disabled={sell.isPending || tooMuch} onClick={credit}>
               Fiar
@@ -247,7 +277,7 @@ export function SellPage() {
         )}
       </Card>
 
-      {isDesktop && <Card title="Venta">{ticket}</Card>}
+      {isDesktop && <Card title={lines.length ? `Venta · ${lines.length} ${lines.length === 1 ? 'corte' : 'cortes'}` : 'Venta'}>{ticket}</Card>}
 
       {/* En celular el cobro queda siempre a la mano, encima del menú. */}
       {lines.length > 0 && (
@@ -299,6 +329,7 @@ export function SellPage() {
       {charging && (
         <CheckoutModal
           total={total}
+          qrCode={<PayQr />}
           onConfirm={(payment) => {
             setCharging(false)
             sell.mutate({ payment, orderId: current.id })

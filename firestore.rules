@@ -118,6 +118,14 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // QR del banco para cobrar; lo ve quien vende y lo cambia el admin.
+    match /catalog/business {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['qr'])
+        && validPhoto(request.resource.data.qr);
+    }
+
     // Lista de categorías de productos.
     match /catalog/categories {
       allow read: if isActive();

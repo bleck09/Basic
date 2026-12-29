@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '@/components/atoms/Button'
 import { Icon } from '@/components/atoms/Icon'
 import { cn } from '@/lib/cn'
 import { addDays, shortDate, toISO } from '@/lib/dates'
@@ -91,41 +92,50 @@ const presets: { label: string; range: () => DateRange }[] = [
   { label: 'Todo', range: () => ({ from: '', to: '' }) },
 ]
 
-/** Desde / hasta: primer clic marca el inicio y el segundo el final. */
+/** Desde / hasta: se eligen las fechas y recién con "Ver" se busca. */
 export function DateRangePicker({ value, onChange }: { value: DateRange; onChange: (value: DateRange) => void }) {
   const { from, to } = value
-  const text = !from ? 'Desde – Hasta' : `${shortDate(from)} – ${to ? shortDate(to) : '...'}`
+  const text = !from ? 'Desde – Hasta' : !to || to === from ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`
 
   return (
     <DatePopover text={text} empty={!from}>
       {(close) => (
-        <div className="space-y-2">
-          <div className="flex gap-1">
-            {presets.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                className="flex-1 rounded-full bg-bg px-2 py-1 text-xs font-bold hover:bg-primary-soft"
-                onClick={() => {
-                  onChange(p.range())
-                  close()
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <Calendar
-            from={from}
-            to={to}
-            onSelect={(iso) => {
-              if (!from || to) return onChange({ from: iso, to: '' })
-              onChange(iso < from ? { from: iso, to: from } : { from, to: iso })
-              close()
-            }}
-          />
-        </div>
+        <RangeMenu
+          value={value}
+          onApply={(range) => {
+            onChange(range)
+            close()
+          }}
+        />
       )}
     </DatePopover>
+  )
+}
+
+/** Se vuelve a crear cada vez que se abre, así parte de lo que ya estaba elegido. */
+function RangeMenu({ value, onApply }: { value: DateRange; onApply: (value: DateRange) => void }) {
+  const [{ from, to }, setDraft] = useState(value)
+
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-1">
+        {presets.map((p) => (
+          <button key={p.label} type="button" className="flex-1 rounded-full bg-bg px-2 py-1 text-xs font-bold hover:bg-primary-soft" onClick={() => onApply(p.range())}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <Calendar
+        from={from}
+        to={to}
+        onSelect={(iso) => {
+          if (!from || to) return setDraft({ from: iso, to: '' })
+          setDraft(iso < from ? { from: iso, to: from } : { from, to: iso })
+        }}
+      />
+      <Button className="w-full" disabled={!from} onClick={() => onApply({ from, to: to || from })}>
+        {!from || !to || to === from ? 'Ver este día' : 'Ver estas fechas'}
+      </Button>
+    </div>
   )
 }
