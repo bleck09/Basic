@@ -262,6 +262,19 @@ service cloud.firestore {
       allow update: if isSuper() && validClosing(id);
     }
 
+    // Cargar una copia de seguridad: el super admin puede CREAR lo que falta.
+    // Crear no alcanza a lo que ya existe, así que no permite pisar ni borrar nada.
+    match /{table}/{id} {
+      allow create: if table in ['products', 'catalog', 'stock', 'sales', 'bookings', 'purchases', 'suppliers', 'customers', 'payments', 'losses', 'closings']
+        && isSuper();
+    }
+
+    // Al cargar, los números de venta y reserva solo pueden avanzar.
+    match /catalog/{counter} {
+      allow update: if counter in ['sales', 'bookings'] && isSuper()
+        && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last > resource.data.last;
+    }
+
     // Todo lo que no esté declarado arriba queda bloqueado.
   }
 }

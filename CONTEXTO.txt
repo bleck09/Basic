@@ -143,6 +143,14 @@ para verla nueva, compartir el enlace con ?v=2 al final.
 - Un solo cierre de caja al día. Por ahora sin factura de impuestos.
 - Sin registro público (appConfig.publicRegistration): las cuentas las crean admin y super admin.
   La app instalada abre en la página de inicio.
+- Copia de seguridad (modules/business): solo super admin, en Negocio -> Configuración avanzada, con
+  usuario y clave propios (2 intentos por día y por equipo; la huella está en advancedApi.ts). El Dashboard
+  la recuerda cada 7 días. "Cargar datos" solo agrega lo que falta. Colección nueva: agregarla a
+  backup.ts y a la regla de carga. Entregar al cliente solo cuentas de administrador.
+- Demostración con datos de ejemplo: `npm run demo` (usuario superadmin, clave 123). No toca la
+  base real y al recargar vuelve a empezar. Los datos están en src/lib/demoData.ts.
+- Gasto de lecturas (plan gratis): se cargan las reservas pendientes y las de los últimos 30 días;
+  lo leído vale un minuto (main.tsx), salvo inventario y reservas.
 - Precio de una reserva: pagada completa queda fijo; si no, se cobra el del día que recoge.
 - Reservas: número R-0001, peso opcional y "Pesar" antes de entregar. Apartan carne solo las de
   hoy y mañana (lo pesado, o 3 kg / 1 unidad si falta pesar). Es un cálculo en la app: no toca el

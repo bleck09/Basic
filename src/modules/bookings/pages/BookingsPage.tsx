@@ -21,7 +21,7 @@ import { ProductThumb } from '@/modules/products/ProductThumb'
 import { QuantityModal } from '@/modules/sales/pages/QuantityModal'
 import { lineFor } from '@/modules/sales/types'
 import { closeDelivery, openAccount } from '@/modules/sales/useOrders'
-import { cancelBooking, listBookings, weighBooking } from '../bookingsApi'
+import { cancelBooking, keptDays, listBookings, weighBooking } from '../bookingsApi'
 import { dueToday, lateness, matches, paidAll, priced, totalText, when, type Booking } from '../types'
 import { LateBadge } from '../LateBadge'
 import { ToBuy } from '../ToBuy'
@@ -145,6 +145,7 @@ export function BookingsPage() {
       </SearchHeader>
 
       {!search.trim() && tab === 'pending' && <ToBuy />}
+      {!search.trim() && tab !== 'pending' && <p className="text-center text-xs text-muted">Últimos {keptDays} días. Las anteriores están en Ventas.</p>}
 
       {isError ? (
         <Alert>No se pudieron cargar las reservas.</Alert>

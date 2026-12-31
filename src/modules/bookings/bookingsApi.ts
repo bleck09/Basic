@@ -1,5 +1,5 @@
-import { collection, doc, getDoc, getDocs, runTransaction, updateDoc } from 'firebase/firestore'
-import { today } from '@/lib/dates'
+import { collection, doc, getDoc, getDocs, query, runTransaction, updateDoc, where } from 'firebase/firestore'
+import { daysAgo, today } from '@/lib/dates'
 import { firebase, isDemoMode } from '@/lib/firebase'
 import { addDemoAbono, writeAbono } from '@/modules/credits/creditsApi'
 import type { PayMethod } from '@/modules/credits/types'
@@ -39,9 +39,19 @@ export async function getBooking(id: string): Promise<Booking | null> {
   return found ? freeze({ ...(found as Omit<Booking, 'id'>), id }) : null
 }
 
-/** La más próxima primero. */
+/** De las ya entregadas o anuladas se cargan solo las de estos días, para no leer todo el historial. */
+export const keptDays = 30
+
+const readBookings = async (limit: ReturnType<typeof where>) =>
+  (await getDocs(query(table(), limit))).docs.map((d) => ({ ...(d.data() as Omit<Booking, 'id'>), id: d.id }))
+
+/** Todas las pendientes y las recientes; la más próxima primero. */
 export async function listBookings(): Promise<Booking[]> {
-  const rows = isDemoMode ? demo : (await getDocs(table())).docs.map((d) => ({ ...(d.data() as Omit<Booking, 'id'>), id: d.id }))
+  const from = daysAgo(keptDays)
+  const rows = isDemoMode
+    ? demo.filter((b) => b.status === 'pending' || b.forDate >= from)
+    : // Dos consultas; una reserva que sale en las dos queda una sola vez.
+      [...new Map((await Promise.all([readBookings(where('status', '==', 'pending')), readBookings(where('forDate', '>=', from))])).flat().map((b) => [b.id, b])).values()]
   return rows.map(freeze).sort((a, b) => `${a.forDate} ${a.time || '99'}`.localeCompare(`${b.forDate} ${b.time || '99'}`) || a.createdAt - b.createdAt)
 }
 

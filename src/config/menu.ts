@@ -53,6 +53,8 @@ export function findPage(pathname: string) {
     { ...item, parent: undefined as string | undefined },
     ...(item.children ?? []).map((child) => ({ ...item, ...child, parent: item.label })),
   ])
+  // No sale en el menú: se entra desde Negocio.
+  pages.push({ section: 'Administración', label: 'Avanzado', to: '/app/avanzado', icon: 'key', permission: 'backup.manage', parent: 'Negocio' })
   // La ruta más larga que coincide es la más específica.
   return pages.sort((a, b) => b.to.length - a.to.length).find((p) => pathname === p.to || pathname.startsWith(`${p.to}/`))
 }

@@ -18,6 +18,7 @@ import { ToBuy } from '@/modules/bookings/ToBuy'
 import { dueToday } from '@/modules/bookings/types'
 import { listAbonos, listCustomers } from '@/modules/credits/creditsApi'
 import { useAuth } from '@/modules/auth/useAuth'
+import { backupDue } from '@/modules/business/backup'
 import { listStock } from '@/modules/inventory/stockApi'
 import { listProducts } from '@/modules/products/productsApi'
 import { useHiddenCategories } from '@/modules/products/useHiddenCategories'
@@ -77,6 +78,12 @@ export function DashboardPage() {
       )}
 
       {sells && <ToBuy />}
+
+      {backupDue() && can(user?.role, 'backup.manage') && (
+        <Button className="w-full gap-2 rounded-card! py-3" onClick={() => navigate('/app/avanzado')}>
+          <Icon name="download" /> Toca guardar la copia de la semana
+        </Button>
+      )}
 
       {stock.data && <LowStock products={active} stock={stock.data} week={week} />}
 

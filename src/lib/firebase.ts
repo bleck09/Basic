@@ -27,8 +27,8 @@ function createServices() {
 
 const services = isFirebaseConfigured ? createServices() : null
 
-/** Sin claves y solo en desarrollo: cuentas y datos de prueba. */
-export const isDemoMode = import.meta.env.DEV && !isFirebaseConfigured
+/** Sin claves, y solo en desarrollo o en la demostración: cuentas y datos de prueba. */
+export const isDemoMode = (import.meta.env.DEV || import.meta.env.VITE_DEMO_SEED === '1') && !isFirebaseConfigured
 
 export function firebase() {
   if (!services) throw new Error('Falta configurar Firebase en .env.local')
