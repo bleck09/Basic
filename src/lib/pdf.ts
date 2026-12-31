@@ -27,6 +27,16 @@ export function themeColor() {
   return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`
 }
 
+/** Abre el menú de compartir del aparato (WhatsApp, correo...) con el PDF. */
+export async function sharePdf(pdf: jsPDF, name: string) {
+  try {
+    await navigator.share({ files: [new File([pdf.output('blob')], name, { type: 'application/pdf' })] })
+  } catch (error) {
+    // Cerrar el menú de compartir no es un fallo.
+    if ((error as Error).name !== 'AbortError') throw error
+  }
+}
+
 /** Crea el documento (las librerías se descargan solo al usarlas). */
 export async function createPdf(options: { orientation?: 'portrait' | 'landscape'; format?: 'a4' | 'a5' } = {}) {
   const [{ jsPDF, GState }, { default: autoTable }, logo, fullLogo] = await Promise.all([

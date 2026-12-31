@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { Alert } from '@/components/atoms/Alert'
 import { DateRangePicker, type DateRange } from '@/components/molecules/DatePicker'
 import { EmptyState } from '@/components/molecules/EmptyState'
-import { HeroBanner } from '@/components/molecules/HeroBanner'
 import { Loading } from '@/components/molecules/Loading'
 import { ReceiptModal } from '@/components/organisms/ReceiptModal'
+import { HeaderFigure } from '@/components/organisms/SearchHeader'
 import { VoidModal } from '@/components/organisms/VoidModal'
 import { today } from '@/lib/dates'
 import { money } from '@/lib/money'
@@ -15,6 +15,7 @@ import { listProducts } from '@/modules/products/productsApi'
 import { listSales, voidSale } from '../salesApi'
 import { totals, type Sale } from '../types'
 import { SaleDetail } from './SaleDetail'
+import { useBookingHistory } from '../useBookingHistory'
 import { SaleList } from './SaleList'
 
 export function SalesPage() {
@@ -22,6 +23,7 @@ export function SalesPage() {
   const [range, setRange] = useState<DateRange>({ from: day, to: day })
   const [viewing, setViewing] = useState<Sale | null>(null)
   const [receipt, setReceipt] = useState<Sale | null>(null)
+  const full = useBookingHistory(receipt)
   const [voiding, setVoiding] = useState<Sale | null>(null)
   const client = useQueryClient()
   const { user } = useAuth()
@@ -35,24 +37,27 @@ export function SalesPage() {
       toast.success('Venta anulada')
       setVoiding(null)
       void client.invalidateQueries({ queryKey: ['stock'] })
+      void client.invalidateQueries({ queryKey: ['bookings'] })
       return client.invalidateQueries({ queryKey: ['sales'] })
     },
   })
 
   return (
     <div className="space-y-4">
-      <HeroBanner label="Vendido" value={money(sum.total)} caption={`${sum.count} ${sum.count === 1 ? 'venta' : 'ventas'}`} />
-      <DateRangePicker value={range} onChange={setRange} />
-
-      {isError ? (
-        <Alert>No se pudieron cargar las ventas.</Alert>
-      ) : isPending ? (
-        <Loading />
-      ) : !data.length ? (
-        <EmptyState title="Sin ventas" icon="cart" />
-      ) : (
-        <SaleList sales={data} products={products} onOpen={setViewing} />
-      )}
+      <SaleList
+        sales={data}
+        products={products}
+        onOpen={setViewing}
+        header={
+          <>
+            <HeaderFigure label="Vendido" value={money(sum.total)} caption={`${sum.count} ${sum.count === 1 ? 'venta' : 'ventas'}`} />
+            <div className="text-text">
+              <DateRangePicker value={range} onChange={setRange} />
+            </div>
+          </>
+        }
+        status={isError ? <Alert>No se pudieron cargar las ventas.</Alert> : isPending ? <Loading /> : !data.length ? <EmptyState title="Sin ventas" icon="cart" /> : undefined}
+      />
 
       {viewing && (
         <SaleDetail
@@ -69,7 +74,7 @@ export function SalesPage() {
           onClose={() => setViewing(null)}
         />
       )}
-      {receipt && <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />}
+      {receipt && <ReceiptModal receipt={full!} onClose={() => setReceipt(null)} />}
       {voiding && (
         <VoidModal
           title={`Anular ${voiding.number} · ${money(voiding.total)}`}

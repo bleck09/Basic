@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Badge } from '@/components/atoms/Badge'
 import { RecordList } from '@/components/organisms/RecordList'
 import { shortDate } from '@/lib/dates'
@@ -13,7 +14,7 @@ const exportData = (sales: Sale[]): TableData => ({
   rows: sales.map((s) => [s.number, shortDate(s.date), saleHour(s), s.seller, s.customer, saleItems(s), s.payment, rebate(s) > 0 ? money(rebate(s)) : '—', money(s.total), s.voided ? 'Anulada' : 'Cobrada', s.voidReason ?? '']),
 })
 
-export function SaleList({ sales, products, onOpen }: { sales: Sale[]; products: Product[]; onOpen: (sale: Sale) => void }) {
+export function SaleList({ sales, products, onOpen, header, status }: { sales: Sale[]; products: Product[]; onOpen: (sale: Sale) => void; header?: ReactNode; status?: ReactNode }) {
   return (
     <RecordList
       items={sales}
@@ -21,6 +22,8 @@ export function SaleList({ sales, products, onOpen }: { sales: Sale[]; products:
       noun="venta"
       exportData={exportData}
       onOpen={onOpen}
+      header={header}
+      status={status}
       row={(s) => ({
         key: s.number,
         thumb: <ProductThumb product={products.find((p) => p.id === s.lines[0]?.productId)} />,

@@ -26,6 +26,7 @@ export const menu: MenuItem[] = [
   { section: 'Principal', label: 'Dashboard', short: 'Inicio', to: '/app', icon: 'chart', permission: 'dashboard.view', end: true, bar: 1 },
   { section: 'Principal', label: 'Vender', to: '/app/vender', icon: 'cart', permission: 'sales.manage', bar: 3, main: true },
   { section: 'Principal', label: 'Ventas', to: '/app/ventas', icon: 'file', permission: 'sales.manage', bar: 4 },
+  { section: 'Principal', label: 'Reservas', to: '/app/reservas', icon: 'calendar', permission: 'sales.manage' },
   { section: 'Principal', label: 'Caja', to: '/app/caja', icon: 'dollar', permission: 'sales.manage' },
   { section: 'Principal', label: 'Reportes', to: '/app/reportes', icon: 'trend', permission: 'sales.manage' },
   { section: 'Gestión', label: 'Productos', to: '/app/productos', icon: 'box', permission: 'products.view', bar: 2 },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 /**
@@ -68,8 +68,8 @@ export function Layer({ id, effect, className, children }: Props) {
         data-layer
         data-effect={effect}
         data-seen={seen}
-        style={effect === 'stack' ? { top } : undefined}
-        className={cn('overflow-hidden', effect === 'stack' ? 'sticky motion-reduce:relative motion-reduce:!top-0' : 'relative', className)}
+        style={effect === 'stack' ? ({ '--top': `${top}px` } as CSSProperties) : undefined}
+        className={cn('relative overflow-hidden', effect === 'stack' && 'motion-safe:sticky motion-safe:top-(--top)', className)}
       >
         <div className="layer-body">{children}</div>
         {effect === 'stack' && <div aria-hidden className="pointer-events-none absolute inset-0 bg-shade opacity-[calc(var(--cover,0)*0.7)] motion-reduce:hidden" />}

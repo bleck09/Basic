@@ -1,7 +1,7 @@
 // Comprobante global: sirve para ventas, pedidos, cobros...
 import { shortDate } from './dates'
 import { money } from './money'
-import { createPdf, themeColor } from './pdf'
+import { createPdf, sharePdf, themeColor } from './pdf'
 
 export interface ReceiptLine {
   name: string
@@ -36,17 +36,22 @@ export interface Receipt {
   lines: ReceiptLine[]
   /** Rebaja en Bs sobre el total. */
   discount?: number
+  /** Lo que ya había dejado al reservar. */
+  advance?: number
+  /** Lo que pasó antes del cobro (reserva, adelanto...). No se guarda: se arma al mostrarlo. */
+  history?: [string, string][]
 }
 
 /** Datos del cobro que se muestran en pantalla y en el PDF. */
 export function paymentRows(receipt: Receipt): [string, string][] {
-  const { payment, cash, qr, change, paid = 0 } = receipt
+  const { payment, cash, qr, change, paid = 0, advance = 0, history } = receipt
   if (payment === 'Fiado')
     return [
+      ...(history ?? []),
       ['Pagó ahora', money(paid)],
       ['Queda debiendo', money(amountDue(receipt) - paid)],
     ]
-  const rows: [string, string][] = []
+  const rows: [string, string][] = [...(history ?? (advance ? [['Adelanto', money(advance)] as [string, string]] : []))]
   if (payment === 'Mixto' && qr) rows.push(['QR', money(qr)])
   if (cash) rows.push(['Efectivo recibido', money(cash)], ['Cambio', money(change ?? 0)])
   return rows
@@ -87,20 +92,10 @@ export async function downloadReceipt(receipt: Receipt) {
   pdf.save(`nota-de-venta-${receipt.number}.pdf`)
 }
 
-const toFile = (receipt: Receipt, parts: BlobPart[]) => new File(parts, `nota-de-venta-${receipt.number}.pdf`, { type: 'application/pdf' })
-
 /** Si el navegador puede enviar archivos a otras apps (WhatsApp, correo...). */
 export const canShareReceipt = () => !!navigator.canShare?.({ files: [new File([''], 'a.pdf', { type: 'application/pdf' })] })
 
-export async function shareReceipt(receipt: Receipt) {
-  const pdf = await receiptPdf(receipt)
-  try {
-    await navigator.share({ files: [toFile(receipt, [pdf.output('blob')])] })
-  } catch (error) {
-    // Cerrar el menú de compartir no es un fallo.
-    if ((error as Error).name !== 'AbortError') throw error
-  }
-}
+export const shareReceipt = async (receipt: Receipt) => sharePdf(await receiptPdf(receipt), `nota-de-venta-${receipt.number}.pdf`)
 
 /** Abre el diálogo de impresión sin salir de la página. */
 export async function printReceipt(receipt: Receipt) {

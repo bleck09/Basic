@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn'
 
 const solidTones = {
   success: 'bg-success',
+  warning: 'bg-warning',
   danger: 'bg-danger',
   primary: 'bg-overlay',
   muted: 'bg-overlay',
@@ -10,6 +11,7 @@ const solidTones = {
 
 const tones = {
   success: 'text-success',
+  warning: 'text-warning',
   danger: 'text-danger',
   primary: 'text-primary',
   muted: 'text-muted',

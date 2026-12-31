@@ -29,7 +29,7 @@ export function Calendar({ from, to, onSelect }: Props) {
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i))
 
   return (
-    <div className="w-72 space-y-2">
+    <div className="w-80 max-w-full space-y-2">
       <div className="flex items-center gap-1">
         <IconButton icon="prev" label="Mes anterior" onClick={() => setView(new Date(year, month - 1, 1))} />
         <Select aria-label="Mes" className="min-w-0 flex-1 px-1 capitalize" value={month} onChange={(e) => setView(new Date(year, Number(e.target.value), 1))} options={months} />

@@ -67,7 +67,7 @@ const manifest = {
   description: brand.description,
   lang: 'es',
   id: 'app',
-  start_url: 'app',
+  start_url: './',
   scope: './',
   display: 'standalone',
   orientation: 'portrait-primary',

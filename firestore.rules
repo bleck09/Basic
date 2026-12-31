@@ -70,15 +70,8 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == uid;
       allow read: if isAdmin();
 
-      // Registro público: solo el propio perfil y siempre como "user".
-      allow create: if validProfile() && (
-        (signedIn() && request.auth.uid == uid
-          && request.resource.data.email == request.auth.token.email
-          && request.resource.data.role == 'user'
-          && request.resource.data.status == 'active')
-        || isSuper()
-        || (isAdmin() && request.resource.data.role == 'user')
-      );
+      // Sin registro público: las cuentas las crea el super admin, o el admin solo como "user".
+      allow create: if validProfile() && (isSuper() || (isAdmin() && request.resource.data.role == 'user'));
 
       // Nadie edita su propia cuenta; el admin solo edita cuentas "user".
       allow update: if validProfile() && request.auth.uid != uid
@@ -95,7 +88,7 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == uid;
       allow read: if isSuper();
       // El admin puede registrar el CI al crear un "user", pero no verlo después.
-      allow create: if validPrivate() && signedIn() && (request.auth.uid == uid || isSuper()
+      allow create: if validPrivate() && signedIn() && ((isActive() && request.auth.uid == uid) || isSuper()
         || (isAdmin() && getAfter(/databases/$(database)/documents/users/$(uid)).data.role == 'user'));
       allow update: if validPrivate() && (isSuper() || (isActive() && request.auth.uid == uid));
     }
@@ -146,7 +139,7 @@ service cloud.firestore {
     match /sales/{id} {
       allow read: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['number', 'date', 'customer', 'document', 'seller', 'sellerId', 'payment', 'cash', 'qr', 'change', 'lines', 'total', 'createdAt', 'voided', 'customerId', 'paid', 'discount'])
+        && request.resource.data.keys().hasOnly(['number', 'date', 'customer', 'document', 'seller', 'sellerId', 'payment', 'cash', 'qr', 'change', 'lines', 'total', 'createdAt', 'voided', 'customerId', 'paid', 'discount', 'bookingId', 'advance', 'advanceMethod'])
         && request.resource.data.number == id
         && request.resource.data.sellerId == request.auth.uid
         && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
@@ -160,6 +153,13 @@ service cloud.firestore {
 
     // Numeración de las ventas: solo avanza de uno en uno.
     match /catalog/sales {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == 1;
+      allow update: if isAdmin() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == resource.data.last + 1;
+    }
+
+    // Numeración de las reservas: igual que la de las ventas.
+    match /catalog/bookings {
       allow read: if isAdmin();
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == 1;
       allow update: if isAdmin() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == resource.data.last + 1;
@@ -205,12 +205,41 @@ service cloud.firestore {
     match /payments/{id} {
       allow read: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['customerId', 'customer', 'amount', 'method', 'date', 'createdAt', 'seller', 'sellerId', 'voided'])
+        && request.resource.data.keys().hasOnly(['customerId', 'customer', 'amount', 'method', 'date', 'createdAt', 'seller', 'sellerId', 'voided', 'bookingId'])
         && request.resource.data.sellerId == request.auth.uid
-        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.amount is number
+        // Solo la devolución del adelanto de una reserva va en negativo.
+        && (request.resource.data.amount > 0 || (request.resource.data.amount < 0 && 'bookingId' in request.resource.data))
         && request.resource.data.method in ['Efectivo', 'QR']
         && request.resource.data.voided == false;
       allow update: if validVoid();
+    }
+
+    // Reservas: no se borran; solo cambian de estado (entregada o anulada).
+    match /bookings/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['code', 'customer', 'phone', 'forDate', 'time', 'items', 'lines', 'total', 'advance', 'method', 'status', 'date', 'createdAt', 'seller', 'sellerId'])
+        && request.resource.data.sellerId == request.auth.uid
+        && validText('code', 10) && validText('customer', 60) && validText('phone', 15) && validText('time', 5)
+        && request.resource.data.forDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        // En 0 cuando todo queda por pesar.
+        && request.resource.data.total is number && request.resource.data.total >= 0
+        && request.resource.data.advance is number && request.resource.data.advance >= 0
+        && request.resource.data.method in ['Efectivo', 'QR']
+        && request.resource.data.lines is list && request.resource.data.lines.size() > 0 && request.resource.data.lines.size() <= 50
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'saleNumber', 'voidReason', 'voidedBy', 'advance'])
+        && validText('voidReason', 130) && validText('voidedBy', 200)
+        && ((resource.data.status == 'pending' && request.resource.data.status in ['delivered', 'voided'])
+          // Si se anula la venta, la reserva vuelve a quedar pendiente.
+          || (resource.data.status == 'delivered' && request.resource.data.status == 'pending'));
+      // Pesar antes de entregar: solo cambian las cantidades y el total, y mientras siga pendiente.
+      allow update: if isAdmin() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items', 'lines', 'total'])
+        && request.resource.data.total is number && request.resource.data.total >= 0
+        && request.resource.data.lines is list && request.resource.data.lines.size() > 0 && request.resource.data.lines.size() <= 50;
     }
 
     // Mermas: no se editan ni se borran; solo se pueden anular.

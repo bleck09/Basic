@@ -10,6 +10,7 @@ import { ProductThumb } from '@/modules/products/ProductThumb'
 import type { Product } from '@/modules/products/types'
 import { paymentRows, receiptTotal } from '@/lib/receipt'
 import { rebate, saleHour, type Sale } from '../types'
+import { useBookingHistory } from '../useBookingHistory'
 
 interface Props {
   sale: Sale
@@ -20,7 +21,8 @@ interface Props {
 }
 
 /** Todo lo de una venta; desde aquí se saca el comprobante o se anula. */
-export function SaleDetail({ sale, products, onReceipt, onVoid, onClose }: Props) {
+export function SaleDetail({ sale: saved, products, onReceipt, onVoid, onClose }: Props) {
+  const sale = useBookingHistory(saved)!
   const rows: [string, string][] = [['Cliente', sale.customer], ...(sale.document ? [['NIT o CI', sale.document] as [string, string]] : []), ['Atendió', sale.seller], ['Pago', sale.payment], ...paymentRows(sale)]
   return (
     <Modal title={`Venta ${sale.number}`} icon="cart" onClose={onClose}>

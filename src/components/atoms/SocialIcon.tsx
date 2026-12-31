@@ -28,3 +28,22 @@ export function SocialIcon({ name, className }: { name: SocialName; className?: 
     </svg>
   )
 }
+
+/** Logo redondo con los colores oficiales de la red. */
+export function SocialLogo({ name, className }: { name: SocialName; className?: string }) {
+  const color = { whatsapp: 'bg-whatsapp-logo', facebook: 'bg-facebook', tiktok: 'bg-tiktok', instagram: 'bg-instagram' }[name]
+  return (
+    <span className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-full text-on-primary shadow-lg', color, className)}>
+      {name === 'tiktok' ? (
+        // La nota de TikTok lleva un borde celeste a un lado y rojo al otro.
+        <span className="relative size-5">
+          <SocialIcon name={name} className="absolute inset-0 -translate-x-[1.5px] -translate-y-px text-tiktok-cyan" />
+          <SocialIcon name={name} className="absolute inset-0 translate-x-[1.5px] translate-y-px text-tiktok-red" />
+          <SocialIcon name={name} className="absolute inset-0" />
+        </span>
+      ) : (
+        <SocialIcon name={name} className="size-6" />
+      )}
+    </span>
+  )
+}

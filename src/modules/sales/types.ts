@@ -7,6 +7,10 @@ export interface Sale extends Receipt {
   /** Solo en las fiadas. */
   customerId?: string
   total: number
+  /** Venta de una reserva: lo que ya había pagado antes y cómo. */
+  bookingId?: string
+  advance?: number
+  advanceMethod?: 'Efectivo' | 'QR'
   createdAt: number
   /** Venta anulada: queda en el historial, pero no suma. */
   voided: boolean
@@ -41,16 +45,19 @@ export const saleHour = (sale: Sale) => new Date(sale.createdAt).toLocaleTimeStr
 export const saleItems = (sale: Sale) => sale.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(', ')
 
 /** Lo vendido y el dinero que entró: ventas cobradas más abonos de fiados. */
-export function totals(sales: Sale[], abonos: Abono[] = []) {
+export function totals(sales: Sale[], abonos?: Abono[]) {
   const valid = sales.filter((s) => !s.voided)
-  const paid = abonos.filter((a) => !a.voided)
+  const paid = (abonos ?? []).filter((a) => !a.voided)
   const sum = <T>(rows: T[], pick: (row: T) => number) => rows.reduce((total, row) => total + Math.round(pick(row) * 100), 0) / 100
   const charged = valid.filter((s) => s.payment !== 'Fiado')
   const by = (method: string) => sum(paid.filter((a) => a.method === method), (a) => a.amount)
+  // Con los abonos a mano (caja), el adelanto ya se contó el día que entró; sin ellos (reportes), va con su venta.
+  const before = (s: Sale) => s.advance ?? 0
+  const advanceQr = abonos ? 0 : sum(charged, (s) => (s.advanceMethod === 'QR' ? before(s) : 0))
   return {
     count: valid.length,
     total: sum(valid, (s) => s.total),
-    cash: sum(charged, (s) => s.total - (s.qr ?? 0)) + by('Efectivo'),
-    qr: sum(charged, (s) => s.qr ?? 0) + by('QR'),
+    cash: sum(charged, (s) => s.total - (s.qr ?? 0) - (abonos ? before(s) : 0)) - advanceQr + by('Efectivo'),
+    qr: sum(charged, (s) => s.qr ?? 0) + advanceQr + by('QR'),
   }
 }

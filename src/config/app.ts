@@ -15,7 +15,7 @@ export const appConfig = {
   illustration: pig,
   subtitle: 'Carnicería',
   /** Datos que salen en comprobantes y reportes; cámbialos por los de cada empresa. */
-  company: { address: 'Av. Principal 123', phone: '68917169' },
+  company: { address: 'Av. Santa Cruz, Ironcollo (Calaminas), Quillacollo', phone: '68917169' },
   /** Pide NIT o CI (opcional) al vender; ponlo en false si el negocio no lo usa. */
   askCustomerDocument: true as boolean,
   /** Con esta cantidad o menos (kg o unidades) un producto avisa que está por acabarse. */
@@ -26,6 +26,11 @@ export const appConfig = {
   watermark: true as boolean,
   /** La sesión se cierra tras este tiempo SIN usar el sistema (5 horas). */
   sessionMinutes: 300,
+  /**
+   * "Registrarme" en el ingreso. Apagado: las cuentas las crean el admin y el super admin.
+   * Para encenderlo hay que permitir de nuevo el registro en firestore.rules (users → create).
+   */
+  publicRegistration: false as boolean,
   /**
    * "¿Olvidaste tu contraseña?" (oculto por ahora).
    * Con true y sin nada más, se recupera con un enlace por correo.

@@ -46,7 +46,7 @@ export function moveBalance(writer: Writer, id: string, delta: number) {
 /** Guarda el abono y baja la deuda. */
 export function writeAbono(writer: Writer, abono: NewAbono) {
   writer.set(doc(abonos()), { ...abono, createdAt: Date.now(), voided: false })
-  moveBalance(writer, abono.customerId, -abono.amount)
+  if (abono.customerId) moveBalance(writer, abono.customerId, -abono.amount)
 }
 
 export function moveDemoBalance(id: string, delta: number) {

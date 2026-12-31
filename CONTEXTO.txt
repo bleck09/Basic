@@ -141,6 +141,14 @@ para verla nueva, compartir el enlace con ?v=2 al final.
 ---------------------
 - Vende por menor y por mayor (desde 10 kg), casi todo cerdo. Se cobra en bolivianos enteros.
 - Un solo cierre de caja al día. Por ahora sin factura de impuestos.
+- Sin registro público (appConfig.publicRegistration): las cuentas las crean admin y super admin.
+  La app instalada abre en la página de inicio.
+- Precio de una reserva: pagada completa queda fijo; si no, se cobra el del día que recoge.
+- Reservas: número R-0001, peso opcional y "Pesar" antes de entregar. Apartan carne solo las de
+  hoy y mañana (lo pesado, o 3 kg / 1 unidad si falta pesar). Es un cálculo en la app: no toca el
+  inventario ni lo controlan las reglas.
+  Pasada la hora: "Pasó la hora"; 3 horas después "No llegó" y la carne se libera. Se anula a mano.
+  Aviso "Falta carne" en Dashboard y Reservas: compara lo reservado a 2 días con el inventario.
 - Nada se borra: se anula con motivo (ventas, compras, mermas, abonos)
   o se deshabilita (productos, categorías, proveedores).
 - Falta: datos reales del negocio (dirección y celular son de ejemplo), productos, fotos y QR.
@@ -150,6 +158,9 @@ para verla nueva, compartir el enlace con ?v=2 al final.
   arrastrando (lib/useSwipeClose.ts), ver fotos en grande (ImageViewer), gráfica de líneas
   (LineChart), ficha del perfil y su ancho fijo, y la pantalla de arranque de index.html.
 - El botón atrás controlado (app/router/useAppHistory.ts) ya está en las dos.
+- Reservas (modules/bookings, solo en chuletona): se arman en Vender y se entregan como venta.
+  El adelanto se guarda como abono con bookingId (entra en la caja del día que se recibe).
+  Necesita las reglas nuevas de firestore.rules (colección bookings).
 - El precio de venta guarda historial en cada producto (campo history): de ahí sale la gráfica.
 
 

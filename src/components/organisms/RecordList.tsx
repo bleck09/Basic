@@ -6,6 +6,7 @@ import { Pagination } from '@/components/molecules/Pagination'
 import { SearchBar } from '@/components/molecules/SearchBar'
 import { Segmented } from '@/components/molecules/Segmented'
 import { cn } from '@/lib/cn'
+import { SearchHeader } from './SearchHeader'
 import type { TableData } from '@/lib/exportTable'
 
 export interface RecordRow {
@@ -33,10 +34,14 @@ interface Props<T> {
   noun: string
   exportData: (items: T[]) => TableData
   onOpen: (item: T) => void
+  /** Con esto, buscador y pestañas van en la franja (como en Vender), con este contenido. */
+  header?: ReactNode
+  /** Reemplaza la lista (cargando, error, vacío) sin quitar la franja. */
+  status?: ReactNode
 }
 
 /** Historial con fotos: una fila corta por registro; lo demás se ve al abrirlo. */
-export function RecordList<T>({ items, row, tabs, noun, exportData, onOpen }: Props<T>) {
+export function RecordList<T>({ items, row, tabs, noun, exportData, onOpen, header, status }: Props<T>) {
   const [tab, setTab] = useState<'active' | 'voided'>('active')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
@@ -48,36 +53,55 @@ export function RecordList<T>({ items, row, tabs, noun, exportData, onOpen }: Pr
   const found = rows.filter((r) => r.info.voided === (tab === 'voided') && r.info.search.toLowerCase().includes(needle))
   const current = Math.min(page, Math.max(Math.ceil(found.length / pageSize) - 1, 0))
 
+  const search = (value: string) => {
+    setQuery(value)
+    setPage(0)
+  }
+  const choose = (value: 'active' | 'voided') => {
+    setTab(value)
+    setPage(0)
+  }
+
   return (
     <div className="space-y-3">
-      <Segmented
-        label="Estado"
-        value={tab}
-        onChange={(value) => {
-          setTab(value)
-          setPage(0)
-        }}
-        options={[
-          { value: 'active', label: tabs[0], count: rows.length - voided },
-          { value: 'voided', label: tabs[1], count: voided },
-        ]}
-        className="w-fit max-sm:w-full"
-      />
-      <div className="flex items-center gap-2">
-        <SearchBar
-          value={query}
-          onChange={(value) => {
-            setQuery(value)
-            setPage(0)
-          }}
+      {header ? (
+        <SearchHeader
+          search={query}
+          onSearch={search}
           placeholder={`Buscar ${noun}`}
-        />
-        <span className="ml-auto flex gap-2">
-          <ExportButtons data={() => exportData(found.map((r) => r.item))} />
-        </span>
-      </div>
+          label="Estado"
+          value={tab}
+          onChange={choose}
+          tabs={[
+            { value: 'active', label: tabs[0], count: rows.length - voided, icon: 'dollar' },
+            { value: 'voided', label: tabs[1], count: voided, icon: 'ban' },
+          ]}
+          actions={<ExportButtons data={() => exportData(found.map((r) => r.item))} />}
+        >
+          {header}
+        </SearchHeader>
+      ) : (
+        <>
+          <Segmented
+            label="Estado"
+            value={tab}
+            onChange={choose}
+            options={[
+              { value: 'active', label: tabs[0], count: rows.length - voided },
+              { value: 'voided', label: tabs[1], count: voided },
+            ]}
+            className="w-fit max-sm:w-full"
+          />
+          <div className="flex items-center gap-2">
+            <SearchBar value={query} onChange={search} placeholder={`Buscar ${noun}`} />
+            <span className="ml-auto flex gap-2">
+              <ExportButtons data={() => exportData(found.map((r) => r.item))} />
+            </span>
+          </div>
+        </>
+      )}
 
-      {!found.length ? (
+      {status ?? (!found.length ? (
         <EmptyState />
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
@@ -104,7 +128,7 @@ export function RecordList<T>({ items, row, tabs, noun, exportData, onOpen }: Pr
             </li>
           ))}
         </ul>
-      )}
+      ))}
 
       <Pagination
         page={current}

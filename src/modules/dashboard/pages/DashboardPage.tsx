@@ -10,8 +10,12 @@ import { StatCard } from '@/components/molecules/StatCard'
 import { BarChart } from '@/components/organisms/BarChart'
 import { TopRanking } from '@/components/organisms/TopRanking'
 import { can } from '@/config/permissions'
+import { Icon } from '@/components/atoms/Icon'
 import { daysAgo, today } from '@/lib/dates'
 import { money } from '@/lib/money'
+import { listBookings } from '@/modules/bookings/bookingsApi'
+import { ToBuy } from '@/modules/bookings/ToBuy'
+import { dueToday } from '@/modules/bookings/types'
 import { listAbonos, listCustomers } from '@/modules/credits/creditsApi'
 import { useAuth } from '@/modules/auth/useAuth'
 import { listStock } from '@/modules/inventory/stockApi'
@@ -38,6 +42,8 @@ export function DashboardPage() {
   const abonos = useQuery({ queryKey: ['payments', day, day], queryFn: () => listAbonos(day, day), enabled: sells })
   const customers = useQuery({ queryKey: ['customers'], queryFn: listCustomers, enabled: sells })
   const owed = (customers.data ?? []).reduce((total, c) => total + Math.max(c.balance, 0), 0)
+  const bookings = useQuery({ queryKey: ['bookings'], queryFn: listBookings, enabled: sells })
+  const waiting = dueToday(bookings.data ?? []).length
   const hidden = useHiddenCategories()
   const active = data.filter((p) => p.active && !hidden.includes(p.category))
   const stock = useQuery({ queryKey: ['stock'], queryFn: listStock, enabled: sells })
@@ -62,6 +68,15 @@ export function DashboardPage() {
       ) : (
         <HeroBanner label="Hoy" value={active.length} caption="productos disponibles" />
       )}
+
+      {waiting > 0 && (
+        <Button className="w-full gap-2 rounded-card! py-3" onClick={() => navigate('/app/reservas')}>
+          <Icon name="calendar" /> {waiting} {waiting === 1 ? 'reserva' : 'reservas'} para hoy
+          <Icon name="next" />
+        </Button>
+      )}
+
+      {sells && <ToBuy />}
 
       {stock.data && <LowStock products={active} stock={stock.data} week={week} />}
 

@@ -25,6 +25,8 @@ export interface Abono {
   voided: boolean
   voidReason?: string
   voidedBy?: string
+  /** Si es el adelanto (o la devolución, en negativo) de una reserva; no baja deudas. */
+  bookingId?: string
 }
 
 export const cents = (value: number) => Math.round(value * 100) / 100

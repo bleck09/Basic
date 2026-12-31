@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { ButtonGroup } from '@/components/atoms/ButtonGroup'
+import { Icon } from '@/components/atoms/Icon'
 import { Input } from '@/components/atoms/Input'
 import { FormField } from '@/components/molecules/FormField'
 import { NumberPad } from '@/components/molecules/NumberPad'
@@ -20,16 +21,20 @@ interface Props {
   current?: number
   /** Lo máximo que se puede vender según el inventario. */
   available: number
+  /** Lo apartado por reservas, que ya no entra en `available`. */
+  held?: number
   /** Lo que la cuenta ya tiene de este corte en otras líneas. */
   already?: number
   special?: number
   charged?: number
+  /** Al reservar la cantidad es opcional: se puede pesar después. */
+  booking?: boolean
   onSave: (quantity: number, special?: number, charged?: number) => void
   onClose: () => void
 }
 
 /** Cuánto lleva de un corte; muestra al instante el precio que corresponde. */
-export function QuantityModal({ product, current, available, already = 0, special, charged, onSave, onClose }: Props) {
+export function QuantityModal({ product, current, available, held = 0, already = 0, special, charged, booking, onSave, onClose }: Props) {
   // Sin valor propio, el monto es el sugerido y sigue al peso.
   const [fixed, setFixed] = useState(charged ? String(charged) : null)
   const [price, setPrice] = useState(special ? String(special) : '')
@@ -68,8 +73,8 @@ export function QuantityModal({ product, current, available, already = 0, specia
     <Modal title={productName(product)} icon="cart" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3 md:space-y-4">
         <FormField
-          label={product.unit === 'kg' ? 'Peso de la balanza (kg)' : 'Unidades'}
-          error={tooMuch ? (available > 0 ? `Solo quedan ${available} ${product.unit}` : 'Está agotado') : undefined}
+          label={product.unit !== 'kg' ? 'Unidades' : booking ? 'Cuánto pide (kg)' : 'Peso de la balanza (kg)'}
+          error={tooMuch ? (available > 0 ? `Solo quedan ${available} ${product.unit}` : held ? 'Está apartado' : 'Está agotado') + (held ? ` (${amount(held)} ${product.unit} reservados)` : '') : undefined}
         >
           {(field) => (
             <Input
@@ -135,11 +140,18 @@ export function QuantityModal({ product, current, available, already = 0, specia
         </div>
         {mobile && <NumberPad onKey={press} decimal={active !== 'weight' || product.unit === 'kg'} />}
         <ButtonGroup end>
-          <Button variant="secondary" onClick={onClose}>
-            Cancelar
-          </Button>
+          {/* Al reservar, en su lugar va "Pesar después": para cerrar ya está la X. */}
+          {booking ? (
+            <Button variant="secondary" className="gap-2" onClick={() => onSave(0, Number(price) || undefined)}>
+              <Icon name="calendar" /> {product.unit === 'kg' ? 'Pesar después' : 'Contar después'}
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={onClose}>
+              Cancelar
+            </Button>
+          )}
           <Button type="submit" disabled={!quantity || tooMuch}>
-            {current ? 'Cambiar' : 'Agregar'}
+            {current ? 'Cambiar' : current === 0 ? 'Guardar' : 'Agregar'}
           </Button>
         </ButtonGroup>
       </form>

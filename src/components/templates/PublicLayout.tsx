@@ -31,7 +31,7 @@ export function PublicLayout() {
     <div className="min-h-screen">
       {/* Arriba se funde con la portada; al bajar se vuelve una barra flotante al centro. */}
       <header className="fixed inset-x-0 top-0 z-30 px-3 pt-3">
-        <div className={cn('mx-auto rounded-3xl border transition-all duration-500', floating ? 'max-w-4xl border-border bg-surface/95 shadow-xl backdrop-blur' : 'max-w-full border-transparent')}>
+        <div className={cn('mx-auto rounded-3xl border transition-all duration-500', floating ? 'max-w-4xl border-border bg-surface/95 shadow-xl pointer-fine:backdrop-blur' : 'max-w-full border-transparent')}>
           <div className="flex items-center gap-2 px-3 py-2 md:px-5">
             <Link to="/" className="mr-auto">
               <Logo />

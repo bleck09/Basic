@@ -32,9 +32,10 @@ export function AuthLayout() {
   if (user) return <Navigate to={from?.startsWith('/app') ? from : '/app'} replace />
 
   const registering = pathname === '/registro'
+  const open = appConfig.publicRegistration
   const panel = registering
     ? { title: '¡Bienvenido!', to: '/login', action: 'Ingresar' }
-    : { title: '¡Hola!', to: '/registro', action: 'Registrarme' }
+    : { title: '¡Hola!', to: open ? '/registro' : undefined, action: 'Registrarme' }
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-4 pt-18">
@@ -47,13 +48,15 @@ export function AuthLayout() {
       <div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-surface shadow-2xl md:max-w-3xl">
         {/* Celular: en el ingreso el logo va arriba. */}
         {!registering && <Welcome title="¡Hola!" className="rounded-b-3xl md:hidden" />}
-        <div className={cn('flex flex-col justify-center p-6 max-md:pb-4 md:min-h-136 md:w-1/2 md:p-10', registering && 'md:ml-auto')}>
+        <div className={cn('flex flex-col justify-center p-6 md:min-h-136 md:w-1/2 md:p-10', open && 'max-md:pb-4', registering && 'md:ml-auto')}>
           <Outlet />
         </div>
         {/* Sin color: arriba ya está el panel, aquí basta un botón con borde. */}
-        <Link to={panel.to} className="mx-6 mb-6 block rounded-full border border-border py-3 text-center text-sm text-muted transition hover:bg-bg md:hidden">
-          {registering ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'} <span className="font-bold text-primary">{registering ? 'Ingresa' : 'Regístrate'}</span>
-        </Link>
+        {open && (
+          <Link to={registering ? '/login' : '/registro'} className="mx-6 mb-6 block rounded-full border border-border py-3 text-center text-sm text-muted transition hover:bg-bg md:hidden">
+            {registering ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'} <span className="font-bold text-primary">{registering ? 'Ingresa' : 'Regístrate'}</span>
+          </Link>
+        )}
         {/* En computadora el panel se desliza de un lado al otro. */}
         <div className={cn('absolute inset-y-0 left-0 hidden w-1/2 transition-transform duration-500 ease-in-out md:block', !registering && 'translate-x-full')}>
           <Welcome {...panel} className={cn('h-full transition-all duration-500', registering ? 'rounded-r-[5rem]' : 'rounded-l-[5rem]')} />

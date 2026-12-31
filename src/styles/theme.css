@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* Letra de los títulos de la página de inicio (va con la app: también sin internet). */
+@import '@fontsource/poppins/latin-700.css';
+@import '@fontsource/poppins/latin-800.css';
+@import '@fontsource/great-vibes/latin-400.css';
 
 /* Computadora con pantalla baja (laptop, caja de la tienda). */
 @custom-variant short (@media (width >= 48rem) and (height <= 860px));
@@ -70,6 +74,10 @@
   --color-facebook: #1877f2;
   --color-linkedin: #0a66c2;
   --color-tiktok: #111111;
+  /* Colores oficiales, solo para el logo de cada red. */
+  --color-whatsapp-logo: #25d366;
+  --color-tiktok-cyan: #25f4ee;
+  --color-tiktok-red: #fe2c55;
   --color-instagram: #c13584;
   --color-youtube: #e60000;
 
@@ -79,6 +87,8 @@
   --color-bronze: #d9945a;
 
   --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Poppins', system-ui, sans-serif;
+  --font-script: 'Great Vibes', cursive; /* frase destacada de la portada */
 
   /* Tamaños de letra (1rem = 16px) */
   --text-xs: 0.75rem; /* notas y errores */
@@ -232,28 +242,52 @@ input::-ms-clear {
   }
 }
 
+/* Títulos de la página de inicio (las ventanas siguen como en el resto del sistema). */
+.landing :is(h1, h2, h3):not(dialog *) {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* Borde redondo del color del fondo para una frase montada sobre otra. */
+.halo {
+  text-shadow:
+    0.055em 0.0em 0 var(--color-bg),
+    0.052em 0.017em 0 var(--color-bg),
+    0.044em 0.032em 0 var(--color-bg),
+    0.032em 0.044em 0 var(--color-bg),
+    0.017em 0.052em 0 var(--color-bg),
+    0.0em 0.055em 0 var(--color-bg),
+    -0.017em 0.052em 0 var(--color-bg),
+    -0.032em 0.044em 0 var(--color-bg),
+    -0.044em 0.032em 0 var(--color-bg),
+    -0.052em 0.017em 0 var(--color-bg),
+    -0.055em 0.0em 0 var(--color-bg),
+    -0.052em -0.017em 0 var(--color-bg),
+    -0.044em -0.032em 0 var(--color-bg),
+    -0.032em -0.044em 0 var(--color-bg),
+    -0.017em -0.052em 0 var(--color-bg),
+    -0.0em -0.055em 0 var(--color-bg),
+    0.017em -0.052em 0 var(--color-bg),
+    0.032em -0.044em 0 var(--color-bg),
+    0.044em -0.032em 0 var(--color-bg),
+    0.052em -0.017em 0 var(--color-bg);
+}
+
 /* Movimiento de la página de inicio. */
 @keyframes float {
   50% {
     translate: 0 -0.75rem;
   }
 }
-@keyframes marquee {
-  to {
-    translate: -50% 0;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .float {
     animation: float 5s ease-in-out infinite;
   }
-  .marquee {
-    animation: marquee 30s linear infinite;
-  }
 }
 
-/* Efectos de las hojas (components/organisms/Layer). */
-@media (prefers-reduced-motion: no-preference) {
+/* Efectos de las hojas (components/organisms/Layer).
+   Encoger hojas enteras es solo para computadora: en celular la pantalla se pinta a pedazos. */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
   [data-effect='stack'] > .layer-body {
     transform: scale(calc(1 - var(--cover, 0) * 0.08));
     transform-origin: bottom;
@@ -263,6 +297,8 @@ input::-ms-clear {
     border-radius: calc(var(--enter, 0) * 5rem);
     transform: scale(calc(1 - var(--enter, 0) * 0.15));
   }
+}
+@media (prefers-reduced-motion: no-preference) {
   [data-effect] [data-item],
   [data-effect] [data-from] {
     transition:
@@ -290,6 +326,20 @@ input::-ms-clear {
   }
 }
 
+/* Aparecen al entrar en pantalla (lib/useReveal). */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    transition:
+      opacity 0.5s ease,
+      translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.2s ease;
+  }
+  [data-reveal]:not([data-shown]) {
+    opacity: 0;
+    translate: 0 3rem;
+  }
+}
+
 /* Pantalla de bienvenida al ingresar. */
 .welcome,
 .welcome-text {
@@ -307,5 +357,41 @@ input::-ms-clear {
   html[data-covered] dialog[open] {
     margin-bottom: var(--keyboard);
     max-height: calc(100dvh - var(--keyboard) - 1rem);
+  }
+}
+
+/* Crece y se achica parejo (puntos del despiece). */
+@keyframes beat {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.35;
+  }
+}
+
+/* Al llegar desde el menú, la barra no tapa el pin (esta sección tiene poco margen arriba). */
+.landing #ubicacion {
+  scroll-margin-top: 4.5rem;
+}
+
+/* Botón "Cómo llegar": brillo que lo cruza y flecha que invita a tocar. */
+@keyframes shine {
+  0% {
+    left: -33%;
+  }
+  60%,
+  100% {
+    left: 133%;
+  }
+}
+@keyframes nudge {
+  0%,
+  100% {
+    translate: 0;
+  }
+  50% {
+    translate: 0.35rem;
   }
 }

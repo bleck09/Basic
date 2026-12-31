@@ -76,7 +76,11 @@ export function dayByDay({ from, to, sales, purchases, closings, abonos, losses 
       info.push(['Cobrado en efectivo', money(sum.cash)])
       info.push(['Cobrado por QR', money(sum.qr)])
       if (credit) info.push(['Fiado', money(credit)])
-      if (paid.length) info.push(['Abonos de fiados', paid.map((a) => `${a.customer} ${money(a.amount)}`).join(', ')])
+      const listed = (rows: Abono[]) => rows.map((a) => `${a.customer} ${money(a.amount)}`).join(', ')
+      const debts = paid.filter((a) => !a.bookingId)
+      const advances = paid.filter((a) => a.bookingId)
+      if (debts.length) info.push(['Abonos de fiados', listed(debts)])
+      if (advances.length) info.push(['Adelantos de reservas', listed(advances)])
       if (wasted.length) info.push(['Merma', wasted.map((l) => `${cut(l)} (${l.reason})`).join(', ')])
       if (closing) {
         if (closing.out) info.push(['Gastos', `${money(closing.out)}${closing.note ? ` · ${closing.note}` : ''}`])

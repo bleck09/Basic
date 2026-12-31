@@ -7,6 +7,7 @@ import { appConfig } from '@/config/app'
 import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { RecoverPage } from '@/modules/auth/pages/RecoverPage'
 import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
+import { BookingsPage } from '@/modules/bookings/pages/BookingsPage'
 import { BusinessPage } from '@/modules/business/pages/BusinessPage'
 import { CreditsPage } from '@/modules/credits/pages/CreditsPage'
 import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage'
@@ -26,7 +27,7 @@ import { ResetsPage } from '@/modules/recovery/ResetsPage'
 import { SalesPage } from '@/modules/sales/pages/SalesPage'
 import { SellPage } from '@/modules/sales/pages/SellPage'
 import { usersRoutes } from '@/modules/users/routes'
-import { RequireAuth, RequirePermission } from './guards'
+import { RequireAuth, RequirePermission, Start } from './guards'
 
 const notFound = <StatusPage code="404" title="Página no encontrada" message="La dirección que buscas no existe." />
 
@@ -37,7 +38,7 @@ export const router = createBrowserRouter([
       {
         element: <PublicLayout />,
         children: [
-          { path: '/', element: <LandingPage /> },
+          { path: '/', element: <Start><LandingPage /></Start> },
           { path: '*', element: notFound },
         ],
       },
@@ -45,7 +46,7 @@ export const router = createBrowserRouter([
         element: <AuthLayout />,
         children: [
           { path: '/login', element: <LoginPage /> },
-          { path: '/registro', element: <RegisterPage /> },
+          ...(appConfig.publicRegistration ? [{ path: '/registro', element: <RegisterPage /> }] : []),
           // Se activa con appConfig.passwordRecovery
           ...(appConfig.passwordRecovery ? [{ path: '/recuperar', element: <RecoverPage /> }] : []),
         ],
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'vender', element: <SellPage /> },
                   { path: 'ventas', element: <SalesPage /> },
+                  { path: 'reservas', element: <BookingsPage /> },
                   { path: 'fiados', element: <CreditsPage /> },
                   { path: 'caja', element: <CashPage /> },
                   { path: 'caja/:date', element: <ClosingPage /> },

@@ -16,6 +16,7 @@ interface PopoverProps {
 
 function DatePopover({ text, empty, children, field }: PopoverProps) {
   const [open, setOpen] = useState(false)
+  const [inModal, setInModal] = useState(false)
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -42,7 +43,10 @@ function DatePopover({ text, empty, children, field }: PopoverProps) {
         aria-haspopup="dialog"
         data-empty={empty || undefined}
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setInModal(!!root.current?.closest('dialog'))
+          setOpen(!open)
+        }}
         className={cn(
           'flex items-center gap-2 border bg-surface px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary aria-invalid:border-danger',
           field?.id ? 'w-full rounded-control' : 'rounded-full font-semibold',
@@ -53,7 +57,22 @@ function DatePopover({ text, empty, children, field }: PopoverProps) {
         <Icon name="calendar" className={cn('size-4 shrink-0 text-primary', field?.id && 'order-last ml-auto')} />
         <span className={cn('min-h-5', empty && 'text-muted')}>{text}</span>
       </button>
-      {open && <div className="absolute left-0 z-30 mt-2 rounded-card border border-border bg-surface p-3 shadow-xl">{children(() => setOpen(false))}</div>}
+      {open &&
+        (inModal ? (
+          // En una ventana el desplegable se cortaría: el calendario va centrado, por encima de todo.
+          <div
+            popover="manual"
+            ref={(node) => {
+              if (node?.showPopover && !node.matches(':popover-open')) node.showPopover()
+            }}
+            onClick={(e) => e.target === e.currentTarget && setOpen(false)}
+            className="fixed inset-0 m-0 flex size-full max-h-none max-w-none items-center justify-center border-0 bg-overlay p-4 text-text"
+          >
+            <div className="max-w-full rounded-card bg-surface p-3 shadow-2xl">{children(() => setOpen(false))}</div>
+          </div>
+        ) : (
+          <div className="absolute left-0 z-30 mt-2 rounded-card border border-border bg-surface p-3 shadow-xl">{children(() => setOpen(false))}</div>
+        ))}
     </div>
   )
 }
